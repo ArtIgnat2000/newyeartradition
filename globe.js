@@ -1,9 +1,9 @@
 import * as THREE from "./vendor/three.module.js";
-
-import { mapLocations as places } from "./deck-data.js";
-const CITY_KEYS = Object.keys(places).filter(
-  (key) => places[key].kind === "city",
-);
+import {
+  globeDetails,
+  globePointKeys,
+  mapLocations as places,
+} from "./deck-data.js?v=globe-gallery-audit-3";
 const instances = new Map();
 
 function globePosition(latitude, longitude, radius = 1) {
@@ -72,42 +72,50 @@ function initGlobe(stage) {
     const place = places[key];
     if (!place || markers.has(key)) return;
     const selected = key === stage.dataset.focus;
+    const pointColor =
+      place.kind === "city"
+        ? 0x9bdfff
+        : place.kind === "group"
+          ? 0xff9a66
+          : 0xe5bb69;
     const marker = new THREE.Mesh(
-      new THREE.SphereGeometry(selected ? 0.018 : 0.012, 16, 12),
+      new THREE.SphereGeometry(selected ? 0.022 : 0.016, 16, 12),
       new THREE.MeshBasicMaterial({
-        color: selected ? 0xffde85 : 0xffffff,
+        color: selected ? 0xffde85 : pointColor,
         depthTest: true,
       }),
     );
     marker.position.copy(globePosition(place.lat, place.lon, 1.012));
     marker.userData.placeKey = key;
+    marker.userData.baseColor = pointColor;
     earthGroup.add(marker);
     markers.set(key, marker);
 
     const label = document.createElement("button");
     label.type = "button";
     label.className = "globe-city-label";
+    if (place.kind !== "city") label.classList.add("globe-region-label");
     label.dataset.key = key;
     label.textContent = place.label;
     label.setAttribute(
       "aria-label",
-      `${place.label}: открыть изображение города`,
+      `${place.label}: открыть историю и вау-факт`,
     );
-    label.title = place.note;
+    label.title = globeDetails[key]?.title || place.note;
     label.addEventListener("click", (event) => {
       event.stopPropagation();
-      if (place.image)
+      if (window.openGlobePoint) window.openGlobePoint(key, label);
+      else if (place.image)
         window.openCityPreview?.(
           place.image,
           place.alt || place.label,
           `${place.label} · ${place.note}`,
         );
-      else if (window.openRegionMap) window.openRegionMap(key);
     });
     labelsHost.appendChild(label);
     labels.set(key, label);
   }
-  CITY_KEYS.forEach(addPlace);
+  globePointKeys.forEach(addPlace);
   if (stage.dataset.focus && places[stage.dataset.focus]?.kind === "region")
     addPlace(stage.dataset.focus);
 
@@ -187,8 +195,11 @@ function initGlobe(stage) {
       [...markers.values()],
       false,
     )[0];
-    const place = hit && places[hit.object.userData.placeKey];
-    if (place?.image)
+    const key = hit?.object.userData.placeKey;
+    const place = key && places[key];
+    if (place && window.openGlobePoint)
+      window.openGlobePoint(key, labels.get(key));
+    else if (place?.image)
       window.openCityPreview?.(
         place.image,
         place.alt || place.label,
@@ -321,7 +332,9 @@ function initGlobe(stage) {
       if (!place.group && !markers.has(key)) addPlace(key);
       for (const [placeKey, marker] of markers) {
         const selected = placeKey === key || focusedPlaces.includes(placeKey);
-        marker.material.color.set(selected ? 0xffde85 : 0xffffff);
+        marker.material.color.set(
+          selected ? 0xffde85 : marker.userData.baseColor,
+        );
         marker.scale.setScalar(placeKey === key ? 1.5 : 1);
         labels.get(placeKey)?.classList.toggle("is-selected", selected);
       }

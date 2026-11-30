@@ -95,15 +95,74 @@ button {
   top: 62px;
   left: 0;
   right: 0;
-  height: 2px;
-  background: #ffffff15;
+  height: 5px;
+  display: flex;
+  gap: 3px;
 }
-.progress i {
+.progress-segment {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.progress-segment::before {
+  content: "";
+  position: absolute;
+  inset: -8px 0;
+}
+.progress-segment i {
   display: block;
   height: 100%;
-  width: 8.33%;
+  border-radius: 999px;
+  background: #ffffff25;
+  transition: background 0.2s;
+}
+.progress-segment.done i {
+  background: #87969a;
+}
+.progress-segment.now i {
   background: var(--accent);
-  transition: width 0.35s;
+}
+.progress-segment:hover i {
+  background: #d9c496;
+}
+.progress-segment:focus-visible {
+  z-index: 1;
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.progress-segment:hover::after,
+.progress-segment:focus-visible::after {
+  content: attr(data-title);
+  position: absolute;
+  top: calc(100% + 9px);
+  left: 50%;
+  z-index: 30;
+  transform: translateX(-50%);
+  padding: 6px 10px;
+  border: 1px solid #ffffff25;
+  border-radius: 8px;
+  background: #17242d;
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 6px 18px #0006;
+}
+.progress-segment:first-child:hover::after,
+.progress-segment:first-child:focus-visible::after {
+  left: 0;
+  transform: none;
+}
+.progress-segment:last-child:hover::after,
+.progress-segment:last-child:focus-visible::after {
+  right: 0;
+  left: auto;
+  transform: none;
 }
 main {
   height: 100svh;
@@ -1747,6 +1806,9 @@ h2 {
   .slide-controls {
     gap: 2px;
   }
+  .slide-tools {
+    gap: 3px;
+  }
   .control {
     width: 40px;
     height: 40px;
@@ -2062,6 +2124,9 @@ h2 {
   gap: 10px;
   flex-wrap: wrap;
 }
+.lunar-actions:empty {
+  display: none;
+}
 .lunar-actions .region-map-trigger {
   margin-top: 0;
 }
@@ -2329,6 +2394,44 @@ h2 {
   font-size: 14px;
   line-height: 1.4;
 }
+.globe-hint strong {
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.globe-hint span {
+  display: block;
+  margin-top: 3px;
+  color: var(--text);
+  font-size: 13px;
+}
+.globe-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 15px;
+  margin-top: 11px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 650;
+}
+.globe-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.globe-key i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  box-shadow: 0 0 10px currentColor;
+}
+.globe-key-city {
+  background: #9bdfff;
+  color: #9bdfff;
+}
+.globe-key-tradition {
+  background: var(--accent);
+  color: var(--accent);
+}
 .globe-credit {
   margin: 8px 2px 0;
   color: #aebcc5;
@@ -2409,6 +2512,212 @@ h2 {
   position: absolute;
   top: 18px;
   right: 18px;
+}
+.globe-point-modal {
+  position: fixed;
+  z-index: 90;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 4vh 4vw;
+  background: #071522dc;
+  backdrop-filter: blur(8px);
+}
+.globe-point-modal.open {
+  display: flex;
+  animation: globe-point-backdrop 0.2s ease both;
+}
+@keyframes globe-point-backdrop {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.globe-point-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+  width: min(1000px, 100%);
+  height: min(740px, 88vh);
+  overflow: hidden;
+  border: 0;
+  border-radius: 24px;
+  background: #fffaf0;
+  color: #183247;
+  box-shadow: 0 24px 80px #0008;
+  animation: globe-point-card-in 0.28s ease both;
+}
+@keyframes globe-point-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+.globe-point-visual {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  min-height: 0;
+  padding: 14px;
+  background: #e8f1f7;
+}
+.globe-point-art {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #d9e8f3;
+}
+.globe-point-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: globe-point-image-in 0.45s ease both;
+}
+@keyframes globe-point-image-in {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.globe-point-card .modal-close {
+  top: 12px;
+  right: 12px;
+  z-index: 1;
+  width: 42px;
+  height: 42px;
+  border: 1px solid #ffffff9c;
+  background: #163247dd;
+  color: #fff;
+}
+.globe-point-copy {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(12px, 2vh, 18px);
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding: clamp(24px, 3.4vw, 42px);
+}
+.globe-point-city {
+  align-self: flex-start;
+  margin: 0;
+  padding: 6px 11px;
+  border-radius: 999px;
+  background: #dceef7;
+  color: #176082;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+.globe-point-copy h2 {
+  margin: 0;
+  color: #173149;
+  font-size: clamp(30px, 3.2vw, 42px);
+  line-height: 1.08;
+  text-wrap: balance;
+}
+.globe-point-story {
+  margin: 0;
+  color: #3e5260;
+  font-size: clamp(16px, 1.45vw, 19px);
+  line-height: 1.5;
+}
+.globe-wow-card {
+  padding: 15px 17px;
+  border: 1px solid #f0d789;
+  border-radius: 16px;
+  background: #fff1c8;
+}
+.globe-wow-label {
+  display: block;
+  color: #785400;
+  font-size: 14px;
+  font-weight: 800;
+}
+.globe-wow-card p {
+  margin: 7px 0 0;
+  color: #3d351e;
+  font-size: clamp(15px, 1.35vw, 18px);
+  font-weight: 600;
+  line-height: 1.42;
+}
+.globe-gallery-caption[hidden] {
+  display: none;
+}
+.globe-gallery-caption {
+  flex: 0 0 auto;
+  min-height: 1.4em;
+  margin: -2px 2px 0;
+  overflow: hidden;
+  color: #294555;
+  font-size: 14px;
+  font-weight: 750;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.globe-gallery-thumbnails[hidden] {
+  display: none;
+}
+.globe-gallery-thumbnails {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  width: 100%;
+  overflow-x: auto;
+  padding: 2px 1px 4px;
+  scrollbar-width: thin;
+}
+.globe-gallery-thumb {
+  flex: 0 0 clamp(66px, 18%, 96px);
+  aspect-ratio: 16 / 10;
+  padding: 0;
+  overflow: hidden;
+  border: 3px solid transparent;
+  border-radius: 12px;
+  background: #d6e4ed;
+  cursor: pointer;
+  opacity: 0.78;
+  scroll-snap-align: center;
+  transition:
+    border-color 0.15s ease,
+    opacity 0.15s ease,
+    transform 0.15s ease;
+}
+.globe-gallery-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.globe-gallery-thumb:hover {
+  opacity: 1;
+  transform: translateY(-2px);
+}
+.globe-gallery-thumb.active {
+  border-color: #1481a7;
+  opacity: 1;
+}
+.globe-gallery-thumb:focus-visible {
+  outline: 3px solid #f1c856;
+  outline-offset: 2px;
 }
 .city-preview-grid {
   display: grid;
@@ -2565,19 +2874,16 @@ h2 {
   margin-left: 0;
   margin-right: 0;
 }
-.slide-actions {
-  position: absolute;
-  z-index: 9;
-  top: 12px;
-  right: 12px;
+.slide-tools {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
 }
-.slide-actions .voice-button,
-.slide-actions .region-map-trigger {
-  position: static !important;
-  inset: auto !important;
+.slide-tools[hidden] {
+  display: none;
+}
+.slide-tools .voice-button,
+.slide-tools .region-map-trigger {
   display: grid;
   width: 42px;
   height: 42px;
@@ -2585,14 +2891,14 @@ h2 {
   margin: 0;
   padding: 0;
   place-items: center;
-  border: 1px solid #ffffff48;
+  border: 1px solid #ffffff35;
   border-radius: 50%;
-  background: #192630ed;
+  background: #ffffff12;
   color: var(--text);
-  box-shadow: 0 4px 18px #0005;
+  box-shadow: none;
 }
-.slide-actions .voice-button svg,
-.slide-actions .region-map-trigger svg {
+.slide-tools .voice-button svg,
+.slide-tools .region-map-trigger svg {
   width: 20px;
   height: 20px;
   fill: none;
@@ -2601,14 +2907,18 @@ h2 {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.slide-actions .voice-button.playing {
+.slide-tools .voice-button:hover,
+.slide-tools .region-map-trigger:hover {
+  background: #ffffff25;
+  border-color: #ffffff70;
+}
+.slide-tools .voice-button.playing {
   background: var(--accent);
   color: #17212a;
   border-color: var(--accent);
 }
-.slide-actions .region-map-trigger:hover {
-  background: #e5bb6922;
-  border-color: var(--accent);
+.slide-tools .region-map-trigger .sr-only {
+  position: absolute;
 }
 .sr-only {
   position: absolute !important;
@@ -2803,16 +3113,79 @@ h2 {
 .globe-city-label[data-key="mordovia"] {
   transform: translate(-5%, 35%);
 }
+.globe-city-label[data-key="kalmykia"] {
+  transform: translate(-120%, 70%);
+}
+.globe-city-label[data-key="tuva"] {
+  transform: translate(-110%, -155%);
+}
+.globe-city-label[data-key="altai"] {
+  transform: translate(55%, 120%);
+}
+.globe-city-label[data-key="buryatia"] {
+  transform: translate(45%, -145%);
+}
+.globe-city-label[data-key="tatarstan"] {
+  transform: translate(80%, -145%);
+}
+.globe-city-label[data-key="udmurtia"] {
+  transform: translate(100%, 80%);
+}
+.globe-city-label[data-key="volga"] {
+  transform: translate(-130%, 105%);
+}
+.globe-city-label[data-key="yakutia"] {
+  transform: translate(90%, -155%);
+}
+.globe-city-label.globe-region-label {
+  max-width: 112px;
+  padding: 4px 7px;
+  border-color: #e5bb6970;
+  background: #251e12e8;
+  font-size: 10px;
+}
+@media (max-width: 700px) {
+  .globe-point-modal {
+    padding: 10px;
+  }
+  .globe-point-card {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    width: min(520px, 100%);
+    height: min(94svh, 820px);
+    max-height: 94svh;
+  }
+  .globe-point-visual {
+    gap: 8px;
+    padding: 10px 10px 0;
+  }
+  .globe-point-art {
+    flex: 0 0 auto;
+    height: min(30svh, 230px);
+    min-height: 150px;
+  }
+  .globe-point-art img {
+    height: 100%;
+  }
+  .globe-point-copy {
+    justify-content: flex-start;
+    gap: 11px;
+    padding: 14px 20px 20px;
+  }
+  .globe-point-copy h2 {
+    font-size: clamp(27px, 7.5vw, 36px);
+  }
+  .globe-point-story,
+  .globe-wow-card p {
+    font-size: 15px;
+  }
+}
 @media (max-width: 900px) {
   .city-preview-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .slide-actions {
-    top: 8px;
-    right: 8px;
-  }
-  .slide-actions .voice-button,
-  .slide-actions .region-map-trigger {
+  .slide-tools .voice-button,
+  .slide-tools .region-map-trigger {
     width: 40px;
     height: 40px;
     min-height: 40px;
@@ -3034,7 +3407,7 @@ h2 {
 .slide.active {
   align-items: stretch;
 }
-.slide.active > :not(.slide-actions) {
+.slide.active > * {
   width: min(100%, 960px);
   margin-left: auto;
   margin-right: auto;
@@ -3157,8 +3530,8 @@ h2 {
 }
 
 /* Keep the lunar-calendar and finale slides within the viewport, clear of the fixed controls. */
-.slide.active[data-layout="lunar-new-year"] > :not(.slide-actions),
-.slide.active[data-layout="finale"] > :not(.slide-actions) {
+.slide.active[data-layout="lunar-new-year"] > *,
+.slide.active[data-layout="finale"] > * {
   width: min(100%, 82vh);
 }
 .slide.active[data-layout="lunar-new-year"] .regional-newyear-heading h2,

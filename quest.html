@@ -5,14 +5,14 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#101820" />
     <title>Волшебное путешествие — новогодние традиции народов России</title>
-    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="styles.css?v=globe-gallery-audit-3" />
   </head>
   <body>
     <header class="top">
       <div class="brand"><i class="brand-mark"></i>Волшебное путешествие</div>
       <nav class="dots" id="dots" aria-label="Слайды"></nav>
     </header>
-    <div class="progress"><i id="progress"></i></div>
+    <nav class="progress" id="progress" aria-label="Переход к слайду"></nav>
     <main id="deck">
       <section
         class="slide active"
@@ -59,11 +59,17 @@
             <p class="eyebrow">11 часовых поясов</p>
             <h2>Россия</h2>
             <p class="subline">
-              От Москвы до Тихого океана · города на глобусе
+              От Москвы до Тихого океана · города и традиции
             </p>
             <p class="globe-hint">
-              Потяните, чтобы вращать · колесо — приблизить
+              <strong id="globePointCount">18</strong> историй · потяните, чтобы
+              вращать
+              <span>Нажмите на светящуюся точку, чтобы открыть её секрет</span>
             </p>
+            <div class="globe-key" aria-label="Цвета точек на глобусе">
+              <span><i class="globe-key-city"></i>Города</span>
+              <span><i class="globe-key-tradition"></i>Традиции и регионы</span>
+            </div>
             <button
               class="voice-button"
               data-action="play-narration"
@@ -82,7 +88,7 @@
             <div
               class="globe-stage"
               data-globe="main"
-              aria-label="Интерактивный глобус Земли с отмеченными городами России"
+              aria-label="Интерактивный глобус с городами и культурными точками России"
             >
               <div class="globe-canvas" aria-hidden="true"></div>
               <div class="globe-labels"></div>
@@ -117,7 +123,7 @@
               <div class="globe-status" aria-live="polite">
                 Загрузка глобуса…
               </div>
-              <div class="image-caption">Россия · города на глобусе</div>
+              <div class="image-caption">Россия · города и традиции</div>
             </div>
             <p class="globe-credit">
               Текстура поверхности:
@@ -127,7 +133,7 @@
                 rel="noopener"
                 >NASA Blue Marble, июль 2004</a
               >
-              · города отмечены ориентировочно
+              · расположение точек приблизительное
             </p>
           </div>
         </div>
@@ -790,6 +796,19 @@
           </svg>
         </button>
       </div>
+      <span
+        class="toolbar-divider slide-actions-divider"
+        id="slideActionsDivider"
+        aria-hidden="true"
+        hidden
+      ></span>
+      <div
+        class="slide-tools"
+        id="slideTools"
+        role="group"
+        aria-label="Действия текущего слайда"
+        hidden
+      ></div>
       <span class="toolbar-divider" aria-hidden="true"></span
       ><button
         class="control fullscreen"
@@ -876,6 +895,53 @@
       </div>
     </div>
     <div
+      id="globePointModal"
+      class="globe-point-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="globePointTitle"
+      hidden
+    >
+      <article class="globe-point-card">
+        <div class="globe-point-visual">
+          <figure class="globe-point-art">
+            <button
+              class="modal-close"
+              id="closeGlobePoint"
+              data-action="close-globe-point"
+              aria-label="Закрыть историю точки"
+            >
+              ×
+            </button>
+            <img id="globePointImage" src="" alt="" />
+          </figure>
+          <p
+            class="globe-gallery-caption"
+            id="globePointImageCaption"
+            aria-live="polite"
+          ></p>
+          <div
+            class="globe-gallery-thumbnails"
+            id="globePointThumbnails"
+            role="group"
+            aria-label="Выбрать иллюстрацию"
+            hidden
+          ></div>
+        </div>
+        <div class="globe-point-copy">
+          <span id="globePointTag" hidden></span>
+          <span id="globePointIndex" hidden></span>
+          <p class="globe-point-city" id="globePointLocation"></p>
+          <h2 id="globePointTitle"></h2>
+          <p class="globe-point-story" id="globePointStory"></p>
+          <div class="globe-wow-card">
+            <span class="globe-wow-label">✨ Знаешь ли ты?</span>
+            <p id="globePointWow"></p>
+          </div>
+        </div>
+      </article>
+    </div>
+    <div
       id="imageViewer"
       class="image-viewer"
       role="dialog"
@@ -925,6 +991,6 @@
         ▶ Запустить показ
       </button>
     </div>
-    <script type="module" src="app.js"></script>
+    <script type="module" src="app.js?v=globe-gallery-audit-3"></script>
   </body>
 </html>
