@@ -29,7 +29,7 @@ jobs:
         run: |
           .venv/bin/ruff format --check scripts/check_site.py scripts/build_site.py
           .venv/bin/ruff check scripts/check_site.py scripts/build_site.py
-          npx prettier --check .github/workflows/pages.yml README.md package.json package-lock.json playwright.config.js tests/accessibility.spec.js tests/responsive.spec.js styles.css app.js deck-data.js globe.js quest.html
+          npx prettier --check .github/workflows/pages.yml README.md package.json package-lock.json playwright.config.js tests/accessibility.spec.js tests/globe.spec.js tests/responsive.spec.js styles.css app.js deck-data.js globe.js quest.html
       - name: Validate markup and local assets
         run: python3 scripts/check_site.py
       - name: Validate JavaScript syntax

@@ -1,8 +1,18 @@
-import { cityFrames, mapLocations } from "./deck-data.js";
+import {
+  cityFrames,
+  globeDetails,
+  globePointKeys,
+  mapLocations,
+} from "./deck-data.js?v=globe-gallery-audit-3";
 
 const slides = [...document.querySelectorAll(".slide")],
-  dots = document.getElementById("dots");
+  dots = document.getElementById("dots"),
+  progress = document.getElementById("progress"),
+  slideTools = document.getElementById("slideTools"),
+  slideActionsDivider = document.getElementById("slideActionsDivider");
 let current = 0;
+const slideActionButtons = new Map();
+let activeSlideActions = [];
 let globeModulePromise = null;
 const globeInstances = new Map();
 
@@ -14,10 +24,12 @@ function isGlobeVisible(name) {
 
 async function ensureGlobe(name) {
   try {
-    globeModulePromise ??= import("./globe.js").catch((error) => {
-      globeModulePromise = null;
-      throw error;
-    });
+    globeModulePromise ??= import("./globe.js?v=globe-gallery-audit-3").catch(
+      (error) => {
+        globeModulePromise = null;
+        throw error;
+      },
+    );
     const { mountGlobe } = await globeModulePromise;
     let globe = globeInstances.get(name);
     if (!globe) {
@@ -54,6 +66,29 @@ function updateNavigation() {
     `Слайд ${current + 1} из ${slides.length}: ${slides[current].dataset.title}`,
   );
 }
+function updateSlideActions() {
+  activeSlideActions.forEach(({ button, placeholder }) => {
+    const parent = placeholder.parentElement;
+    placeholder.replaceWith(button);
+    if (parent?.classList.contains("lunar-actions")) parent.hidden = false;
+  });
+  activeSlideActions = [];
+
+  const buttons = slideActionButtons.get(slides[current]) || [];
+  buttons.forEach((button) => {
+    const parent = button.parentElement;
+    const placeholder = document.createComment("slide action placeholder");
+    button.parentNode.insertBefore(placeholder, button);
+    if (parent?.classList.contains("lunar-actions")) parent.hidden = true;
+    slideTools.append(button);
+    activeSlideActions.push({ button, placeholder });
+  });
+
+  const hasActions = activeSlideActions.length > 0;
+  slideTools.hidden = !hasActions;
+  slideActionsDivider.hidden = !hasActions;
+}
+
 function setVoiceButton(button, playing) {
   if (!button) return;
   button.classList.toggle("playing", playing);
@@ -104,13 +139,18 @@ function goTo(i) {
   if (target !== current) stopNarration();
   current = target;
   slides.forEach((s, n) => s.classList.toggle("active", n === current));
-  [...dots.children].forEach((d, n) => {
-    d.classList.toggle("active", n === current);
-    d.setAttribute("aria-current", n === current ? "step" : "false");
+  [...dots.children].forEach((dot, index) => {
+    dot.classList.toggle("active", index === current);
+    dot.setAttribute("aria-current", index === current ? "step" : "false");
+  });
+  [...progress.children].forEach((segment, index) => {
+    segment.classList.toggle("done", index < current);
+    segment.classList.toggle("now", index === current);
+    if (index === current) segment.setAttribute("aria-current", "step");
+    else segment.removeAttribute("aria-current");
   });
   updateNavigation();
-  document.getElementById("progress").style.width =
-    `${(100 * (current + 1)) / slides.length}%`;
+  updateSlideActions();
   document.getElementById("deck").scrollTo({ top: 0, behavior: "smooth" });
   setGlobeActive("main", current === 1);
   if (current === 1) {
@@ -125,36 +165,51 @@ function prev() {
   goTo(current - 1);
 }
 slides.forEach((slide) => {
-  const mapButton = slide.querySelector(".region-map-trigger"),
-    voiceButton = slide.querySelector(".voice-button");
-  if (!mapButton && !voiceButton) return;
-  const actions = document.createElement("div");
-  actions.className = "slide-actions";
-  actions.setAttribute("role", "group");
-  actions.setAttribute("aria-label", "Действия слайда");
-  if (mapButton) {
-    mapButton.setAttribute(
-      "aria-label",
-      mapButton.getAttribute("aria-label")?.replace("на карте", "на глобусе") ||
-        "Открыть глобус",
-    );
-    actions.append(mapButton);
-  }
-  if (voiceButton) actions.append(voiceButton);
-  slide.append(actions);
+  const actions = [
+    ...slide.querySelectorAll(".region-map-trigger, .voice-button"),
+  ];
+  actions.forEach((button) => {
+    if (button.matches(".region-map-trigger")) {
+      button.setAttribute(
+        "aria-label",
+        button.getAttribute("aria-label")?.replace("на карте", "на глобусе") ||
+          "Открыть глобус",
+      );
+    }
+  });
+  slideActionButtons.set(slide, actions);
 });
-slides.forEach((s, i) => {
-  const b = document.createElement("button");
-  b.className = "dot" + (i === 0 ? " active" : "");
-  b.title = s.dataset.title;
-  b.setAttribute("aria-label", `Слайд ${i + 1}: ${s.dataset.title}`);
-  b.setAttribute("aria-current", i === 0 ? "step" : "false");
-  b.dataset.slideIndex = String(i);
-  dots.appendChild(b);
+slides.forEach((slide, index) => {
+  const dot = document.createElement("button");
+  dot.className = "dot" + (index === 0 ? " active" : "");
+  dot.title = slide.dataset.title;
+  dot.setAttribute("aria-label", `Слайд ${index + 1}: ${slide.dataset.title}`);
+  dot.setAttribute("aria-current", index === 0 ? "step" : "false");
+  dot.dataset.slideIndex = String(index);
+  dots.append(dot);
+
+  const segment = document.createElement("button");
+  segment.type = "button";
+  segment.className = "progress-segment" + (index === 0 ? " now" : "");
+  segment.dataset.title = slide.dataset.title;
+  segment.dataset.slideIndex = String(index);
+  segment.setAttribute(
+    "aria-label",
+    `Слайд ${index + 1}: ${slide.dataset.title}`,
+  );
+  if (index === 0) segment.setAttribute("aria-current", "step");
+  segment.innerHTML = '<i aria-hidden="true"></i>';
+  progress.append(segment);
 });
 updateNavigation();
+updateSlideActions();
+document.getElementById("globePointCount").textContent = globePointKeys.length;
 let mapReturnFocus = null,
   selectedPlaceKey = "kalmykia";
+let globePointReturnFocus = null;
+let globePointSource = null;
+let activeGlobeGallery = [];
+let activeGlobeGalleryIndex = 0;
 function openRegionMap(key) {
   const place = mapLocations[key];
   if (!place) return;
@@ -178,6 +233,135 @@ function openRegionMap(key) {
     });
   });
 }
+function renderGlobePointThumbnails() {
+  const gallery = document.getElementById("globePointThumbnails");
+  gallery.replaceChildren();
+  gallery.hidden = activeGlobeGallery.length < 2;
+  if (gallery.hidden) return;
+
+  activeGlobeGallery.forEach((frame, index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "globe-gallery-thumb";
+    button.dataset.action = "select-globe-image";
+    button.dataset.index = String(index);
+    button.setAttribute(
+      "aria-pressed",
+      String(index === activeGlobeGalleryIndex),
+    );
+    button.setAttribute(
+      "aria-label",
+      `Показать иллюстрацию ${index + 1}: ${frame.caption || frame.alt}`,
+    );
+    button.title = frame.caption || frame.alt;
+
+    const thumbnail = document.createElement("img");
+    thumbnail.src = frame.src;
+    thumbnail.alt = "";
+    thumbnail.loading = "lazy";
+    thumbnail.decoding = "async";
+    button.append(thumbnail);
+    gallery.append(button);
+  });
+}
+
+function renderGlobePointImage() {
+  const frame = activeGlobeGallery[activeGlobeGalleryIndex];
+  if (!frame) return;
+  const image = document.getElementById("globePointImage");
+  image.decoding = "async";
+  image.loading = "eager";
+  image.src = frame.src;
+  image.alt = frame.alt;
+  const caption = document.getElementById("globePointImageCaption");
+  caption.textContent = frame.caption || "";
+  caption.hidden = !frame.caption;
+  document
+    .querySelectorAll("#globePointThumbnails .globe-gallery-thumb")
+    .forEach((button, index) => {
+      button.setAttribute(
+        "aria-pressed",
+        String(index === activeGlobeGalleryIndex),
+      );
+      button.classList.toggle("active", index === activeGlobeGalleryIndex);
+    });
+}
+
+function selectGlobeImage(index) {
+  if (
+    !Number.isInteger(index) ||
+    index < 0 ||
+    index >= activeGlobeGallery.length
+  )
+    return;
+  activeGlobeGalleryIndex = index;
+  renderGlobePointImage();
+}
+
+function stepGlobeImage(delta) {
+  if (activeGlobeGallery.length < 2) return;
+  activeGlobeGalleryIndex =
+    (activeGlobeGalleryIndex + delta + activeGlobeGallery.length) %
+    activeGlobeGallery.length;
+  renderGlobePointImage();
+}
+
+function openGlobePoint(key, trigger = null) {
+  const place = mapLocations[key];
+  const detail = globeDetails[key];
+  if (!place || !detail) return;
+
+  const modal = document.getElementById("globePointModal");
+  globePointReturnFocus = trigger || document.activeElement;
+  document.getElementById("globePointLocation").textContent = place.label;
+  document.getElementById("globePointTitle").textContent = detail.title;
+  document.getElementById("globePointStory").textContent = detail.story;
+  document.getElementById("globePointWow").textContent = detail.wow;
+
+  activeGlobeGallery = detail.gallery?.length
+    ? detail.gallery
+    : [
+        {
+          src: detail.image || place.image || "",
+          alt: detail.alt || place.alt || detail.title,
+          caption: "",
+        },
+      ];
+  activeGlobeGalleryIndex = 0;
+  renderGlobePointThumbnails();
+  renderGlobePointImage();
+
+  const mapModal = document.getElementById("regionMapModal");
+  globePointSource = mapModal.classList.contains("open")
+    ? "modal"
+    : current === 1
+      ? "main"
+      : null;
+  if (globePointSource) setGlobeActive(globePointSource, false);
+
+  modal.hidden = false;
+  modal.classList.add("open");
+  document.getElementById("closeGlobePoint").focus();
+}
+
+function closeGlobePoint({ restoreFocus = true } = {}) {
+  const modal = document.getElementById("globePointModal");
+  modal.classList.remove("open");
+  modal.hidden = true;
+
+  if (globePointSource === "main") setGlobeActive("main", current === 1);
+  if (globePointSource === "modal")
+    setGlobeActive(
+      "modal",
+      document.getElementById("regionMapModal").classList.contains("open"),
+    );
+  globePointSource = null;
+
+  if (restoreFocus && globePointReturnFocus?.isConnected)
+    globePointReturnFocus.focus();
+  globePointReturnFocus = null;
+}
+
 function openSelectedRegionMap() {
   const active = document.querySelector("#regionList .region-button.active");
   openRegionMap(active?.dataset.region || "kalmykia");
@@ -343,9 +527,7 @@ function selectVolgaRegion(button) {
   image.classList.add("fade-in");
   document.getElementById("volgaCaption").textContent = button.dataset.caption;
   if (resumeVolgaNarration)
-    playVolgaNarration(
-      document.querySelector('[data-layout="volga"] .voice-button'),
-    );
+    playVolgaNarration(slideTools.querySelector(".voice-button"));
 }
 function selectRegion(button) {
   document
@@ -383,9 +565,32 @@ function closeImageViewer() {
   if (imageViewerReturnFocus?.isConnected) imageViewerReturnFocus.focus();
   imageViewerReturnFocus = null;
 }
-document.getElementById("regionMapModal").addEventListener("click", (e) => {
-  if (e.target.id === "regionMapModal") closeRegionMap();
+document.getElementById("regionMapModal").addEventListener("click", (event) => {
+  if (event.target.id === "regionMapModal") closeRegionMap();
 });
+const globePointModal = document.getElementById("globePointModal");
+globePointModal.addEventListener("click", (event) => {
+  if (event.target === globePointModal) closeGlobePoint();
+});
+let globePointTouchStartX = null;
+globePointModal.querySelector(".globe-point-art").addEventListener(
+  "touchstart",
+  (event) => {
+    globePointTouchStartX = event.changedTouches[0].clientX;
+  },
+  { passive: true },
+);
+globePointModal.querySelector(".globe-point-art").addEventListener(
+  "touchend",
+  (event) => {
+    if (globePointTouchStartX === null) return;
+    const delta = event.changedTouches[0].clientX - globePointTouchStartX;
+    globePointTouchStartX = null;
+    if (Math.abs(delta) < 55) return;
+    stepGlobeImage(delta < 0 ? 1 : -1);
+  },
+  { passive: true },
+);
 async function toggleTheatre() {
   try {
     if (!document.fullscreenElement)
@@ -397,6 +602,7 @@ async function toggleTheatre() {
 }
 window.openRegionMap = openRegionMap;
 window.openCityPreview = openCityPreview;
+window.openGlobePoint = openGlobePoint;
 
 document.addEventListener("click", (event) => {
   const trigger = event.target.closest(
@@ -444,6 +650,12 @@ document.addEventListener("click", (event) => {
     case "close-region-map":
       closeRegionMap();
       break;
+    case "close-globe-point":
+      closeGlobePoint();
+      break;
+    case "select-globe-image":
+      selectGlobeImage(Number(trigger.dataset.index));
+      break;
     case "close-image-viewer":
       closeImageViewer();
       break;
@@ -484,6 +696,18 @@ function trapModalFocus(modal, event) {
 }
 
 document.addEventListener("keydown", (e) => {
+  const globePointModal = document.getElementById("globePointModal");
+  if (globePointModal.classList.contains("open")) {
+    if (e.key === "Escape") closeGlobePoint();
+    else if (e.key === "ArrowRight") {
+      e.preventDefault();
+      stepGlobeImage(1);
+    } else if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      stepGlobeImage(-1);
+    } else if (e.key === "Tab") trapModalFocus(globePointModal, e);
+    return;
+  }
   const mapModal = document.getElementById("regionMapModal");
   if (mapModal.classList.contains("open")) {
     if (e.key === "Escape") closeRegionMap();
