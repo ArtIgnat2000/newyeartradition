@@ -1,8 +1,10 @@
 import { cityFrames, mapLocations } from "./deck-data.js";
 
 const slides = [...document.querySelectorAll(".slide")],
-  dots = document.getElementById("dots");
+  dots = document.getElementById("dots"),
+  progress = document.getElementById("progress");
 let current = 0;
+let selectedPlaceKey = "kalmykia";
 let globeModulePromise = null;
 const globeInstances = new Map();
 
@@ -42,6 +44,31 @@ function setGlobeActive(name, active) {
 const narration = new Audio();
 let playingNarration = null,
   activeVoiceButton = null;
+function syncToolbar() {
+  const slide = slides[current];
+  const voice = document.getElementById("voiceButton");
+  const globe = document.getElementById("globeButton");
+  if (!slide || !voice || !globe) return;
+  if (slide.dataset.audio === "volga") {
+    voice.dataset.action = "play-volga-narration";
+    voice.removeAttribute("data-audio-id");
+  } else {
+    voice.dataset.action = "play-narration";
+    voice.dataset.audioId = slide.dataset.audioId || "1";
+  }
+  const regionKey = slide.dataset.regionKey;
+  if (regionKey) {
+    globe.hidden = false;
+    globe.dataset.regionKey =
+      regionKey === "lunar" ? selectedPlaceKey : regionKey;
+    const label = mapLocations[globe.dataset.regionKey]?.label || "регион";
+    globe.setAttribute("aria-label", `Показать на глобусе: ${label}`);
+    globe.title = `Показать на глобусе: ${label}`;
+  } else {
+    globe.hidden = true;
+    globe.dataset.regionKey = "";
+  }
+}
 function updateNavigation() {
   const first = current === 0,
     last = current === slides.length - 1;
@@ -53,11 +80,20 @@ function updateNavigation() {
     "aria-label",
     `Слайд ${current + 1} из ${slides.length}: ${slides[current].dataset.title}`,
   );
+  [...progress.children].forEach((seg, n) => {
+    seg.classList.toggle("done", n < current);
+    seg.classList.toggle("now", n === current);
+    if (n === current) seg.setAttribute("aria-current", "step");
+    else seg.removeAttribute("aria-current");
+  });
+  syncToolbar();
 }
 function setVoiceButton(button, playing) {
   if (!button) return;
   button.classList.toggle("playing", playing);
   button.setAttribute("aria-pressed", String(playing));
+  const label = button.querySelector(".voice-label");
+  if (label) label.textContent = playing ? "Стоп" : "Озвучка";
   button.setAttribute(
     "aria-label",
     playing ? "Остановить озвучку" : "Прослушать озвучку",
@@ -109,8 +145,6 @@ function goTo(i) {
     d.setAttribute("aria-current", n === current ? "step" : "false");
   });
   updateNavigation();
-  document.getElementById("progress").style.width =
-    `${(100 * (current + 1)) / slides.length}%`;
   document.getElementById("deck").scrollTo({ top: 0, behavior: "smooth" });
   setGlobeActive("main", current === 1);
   if (current === 1) {
@@ -124,25 +158,6 @@ function next() {
 function prev() {
   goTo(current - 1);
 }
-slides.forEach((slide) => {
-  const mapButton = slide.querySelector(".region-map-trigger"),
-    voiceButton = slide.querySelector(".voice-button");
-  if (!mapButton && !voiceButton) return;
-  const actions = document.createElement("div");
-  actions.className = "slide-actions";
-  actions.setAttribute("role", "group");
-  actions.setAttribute("aria-label", "Действия слайда");
-  if (mapButton) {
-    mapButton.setAttribute(
-      "aria-label",
-      mapButton.getAttribute("aria-label")?.replace("на карте", "на глобусе") ||
-        "Открыть глобус",
-    );
-    actions.append(mapButton);
-  }
-  if (voiceButton) actions.append(voiceButton);
-  slide.append(actions);
-});
 slides.forEach((s, i) => {
   const b = document.createElement("button");
   b.className = "dot" + (i === 0 ? " active" : "");
@@ -152,9 +167,22 @@ slides.forEach((s, i) => {
   b.dataset.slideIndex = String(i);
   dots.appendChild(b);
 });
+slides.forEach((s, i) => {
+  const seg = document.createElement("button");
+  seg.type = "button";
+  seg.className = "progress-seg" + (i === 0 ? " now" : "");
+  seg.dataset.title = s.dataset.title || `Слайд ${i + 1}`;
+  seg.dataset.slideIndex = String(i);
+  seg.setAttribute(
+    "aria-label",
+    `Перейти к слайду ${i + 1}: ${s.dataset.title}`,
+  );
+  if (i === 0) seg.setAttribute("aria-current", "step");
+  seg.innerHTML = '<i aria-hidden="true"></i>';
+  progress.appendChild(seg);
+});
 updateNavigation();
-let mapReturnFocus = null,
-  selectedPlaceKey = "kalmykia";
+let mapReturnFocus = null;
 function openRegionMap(key) {
   const place = mapLocations[key];
   if (!place) return;
@@ -343,9 +371,7 @@ function selectVolgaRegion(button) {
   image.classList.add("fade-in");
   document.getElementById("volgaCaption").textContent = button.dataset.caption;
   if (resumeVolgaNarration)
-    playVolgaNarration(
-      document.querySelector('[data-layout="volga"] .voice-button'),
-    );
+    playVolgaNarration(document.getElementById("voiceButton"));
 }
 function selectRegion(button) {
   document
@@ -359,11 +385,7 @@ function selectRegion(button) {
   img.classList.add("fade-in");
   document.getElementById("regionCaption").textContent = button.dataset.name;
   selectedPlaceKey = button.dataset.region;
-  const mapButton = document.getElementById("mapSelectedRegion");
-  mapButton.setAttribute(
-    "aria-label",
-    `Показать ${mapLocations[selectedPlaceKey]?.label || "выбранный регион"} на глобусе`,
-  );
+  syncToolbar();
 }
 function openImageViewer(imgId, captionId) {
   const img = document.getElementById(imgId);
@@ -482,6 +504,45 @@ function trapModalFocus(modal, event) {
     first.focus();
   }
 }
+
+/* Свайп по слайду для сенсорных экранов (iPad): горизонтальный жест
+   переключает слайды, но не мешает глобусу, кнопкам и вертикальной прокрутке. */
+const deck = document.getElementById("deck");
+let swipeStart = null;
+deck.addEventListener(
+  "touchstart",
+  (event) => {
+    if (event.touches.length !== 1) {
+      swipeStart = null;
+      return;
+    }
+    if (
+      event.target.closest(
+        ".globe-stage, button, a, input, textarea, select, [contenteditable]",
+      )
+    ) {
+      swipeStart = null;
+      return;
+    }
+    const touch = event.touches[0];
+    swipeStart = { x: touch.clientX, y: touch.clientY };
+  },
+  { passive: true },
+);
+deck.addEventListener(
+  "touchend",
+  (event) => {
+    if (!swipeStart) return;
+    const touch = event.changedTouches[0];
+    const dx = touch.clientX - swipeStart.x;
+    const dy = touch.clientY - swipeStart.y;
+    swipeStart = null;
+    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+    if (dx < 0) next();
+    else prev();
+  },
+  { passive: true },
+);
 
 document.addEventListener("keydown", (e) => {
   const mapModal = document.getElementById("regionMapModal");

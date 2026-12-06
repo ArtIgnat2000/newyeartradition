@@ -15,7 +15,27 @@ export default defineConfig({
     },
     {
       name: "tablet",
-      use: { viewport: { width: 768, height: 1024 } },
+      use: {
+        viewport: { width: 768, height: 1024 },
+        isMobile: true,
+        hasTouch: true,
+      },
+    },
+    {
+      name: "ipad-landscape",
+      use: {
+        viewport: { width: 1024, height: 768 },
+        isMobile: true,
+        hasTouch: true,
+      },
+    },
+    {
+      name: "ipad-air-landscape",
+      use: {
+        viewport: { width: 1180, height: 820 },
+        isMobile: true,
+        hasTouch: true,
+      },
     },
     {
       name: "mobile",

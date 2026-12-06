@@ -5,9 +5,9 @@ test("region map dialog traps focus and restores it on Escape", async ({
 }) => {
   await page.goto("/");
   await page
-    .getByRole("button", { name: "Слайд 10: Поволжье — Новый год" })
+    .getByRole("button", { name: "Перейти к слайду 10: Поволжье — Новый год" })
     .click();
-  const trigger = page.locator('.slide.active [data-action="open-region-map"]');
+  const trigger = page.locator("#globeButton");
   await trigger.click();
 
   const dialog = page.getByRole("dialog", { name: "Регионы Поволжья" });

@@ -142,8 +142,24 @@ function initGlobe(stage) {
   let disposed = false;
   let animationFrame = 0;
   let stageIntersectsViewport = stage.getClientRects().length > 0;
+  /* Щипок двумя пальцами (iPad): расстояние между указателями меняет масштаб. */
+  const activePointers = new Map();
+  let pinchDistance = 0;
+  const pinchGap = () => {
+    const [a, b] = [...activePointers.values()];
+    return Math.hypot(a.x - b.x, a.y - b.y);
+  };
   const pointerDown = (event) => {
     if (event.target.closest(".globe-controls,.globe-city-label")) return;
+    activePointers.set(event.pointerId, {
+      x: event.clientX,
+      y: event.clientY,
+    });
+    if (activePointers.size === 2) {
+      pinchDistance = pinchGap();
+      dragging = false;
+      return;
+    }
     dragging = true;
     previousX = event.clientX;
     previousY = event.clientY;
@@ -154,6 +170,25 @@ function initGlobe(stage) {
   };
   renderer.domElement.addEventListener("pointerdown", pointerDown);
   renderer.domElement.addEventListener("pointermove", (event) => {
+    if (!activePointers.has(event.pointerId)) return;
+    activePointers.set(event.pointerId, {
+      x: event.clientX,
+      y: event.clientY,
+    });
+    if (activePointers.size === 2) {
+      const gap = pinchGap();
+      if (pinchDistance > 0) {
+        radius = THREE.MathUtils.clamp(
+          radius - (gap - pinchDistance) * 0.008,
+          2.15,
+          5.5,
+        );
+        camera.position.z = radius;
+        resumeSpinAt = performance.now() + 3500;
+      }
+      pinchDistance = gap;
+      return;
+    }
     if (!dragging) return;
     const dx = event.clientX - previousX;
     const dy = event.clientY - previousY;
@@ -167,7 +202,12 @@ function initGlobe(stage) {
     );
     resumeSpinAt = performance.now() + 5000;
   });
+  const pointerEnd = (event) => {
+    activePointers.delete(event.pointerId);
+    if (activePointers.size < 2) pinchDistance = 0;
+  };
   renderer.domElement.addEventListener("pointerup", (event) => {
+    pointerEnd(event);
     if (!dragging) return;
     dragging = false;
     if (
@@ -195,7 +235,8 @@ function initGlobe(stage) {
         `${place.label} · ${place.note}`,
       );
   });
-  renderer.domElement.addEventListener("pointercancel", () => {
+  renderer.domElement.addEventListener("pointercancel", (event) => {
+    pointerEnd(event);
     dragging = false;
   });
   renderer.domElement.addEventListener(

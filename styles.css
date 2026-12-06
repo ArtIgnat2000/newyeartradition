@@ -8,10 +8,15 @@
   --accent: #e5bb69;
   --line: #ffffff25;
   --radius: 18px;
+  --header-h: 58px;
+  --toolbar-h: 72px;
   font-family: Inter, "Segoe UI", Arial, sans-serif;
 }
 * {
   box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
 }
 html,
 body {
@@ -22,27 +27,33 @@ body {
 }
 body {
   overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
 }
 body.theatre .top,
 body.theatre .progress {
   display: none;
 }
 body.theatre main {
-  height: 100svh;
+  height: 100vh;
+  height: 100dvh;
   padding-top: 24px;
 }
 button {
   font: inherit;
+  touch-action: manipulation;
 }
 .top {
   position: fixed;
   inset: 0 0 auto;
-  height: 62px;
+  height: var(--header-h);
   z-index: 20;
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 0 clamp(16px, 3vw, 42px);
+  padding-left: max(clamp(16px, 3vw, 42px), env(safe-area-inset-left));
+  padding-right: max(clamp(16px, 3vw, 42px), env(safe-area-inset-right));
   background: #101820f0;
   border-bottom: 1px solid var(--line);
 }
@@ -89,34 +100,98 @@ button {
   outline: 3px solid var(--accent);
   outline-offset: 3px;
 }
+/* Сегментированный прогресс: каждый сегмент — кнопка перехода (как в Festival). */
 .progress {
   position: fixed;
   z-index: 21;
-  top: 62px;
+  top: var(--header-h);
   left: 0;
   right: 0;
-  height: 2px;
-  background: #ffffff15;
+  height: 6px;
+  display: flex;
+  gap: 2px;
 }
-.progress i {
+.progress-seg {
+  position: relative;
+  flex: 1;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+/* Узкая полоса, но зона нажатия выше — попадать пальцем на iPad проще. */
+.progress-seg::before {
+  content: "";
+  position: absolute;
+  inset: -4px 0;
+}
+.progress-seg i {
   display: block;
   height: 100%;
-  width: 8.33%;
+  background: #ffffff2b;
+  transition: background 0.2s;
+}
+.progress-seg:hover i {
+  background: #ffffff55;
+}
+.progress-seg.done i {
+  background: #ffffff55;
+}
+.progress-seg.now i {
   background: var(--accent);
-  transition: width 0.35s;
+}
+.progress-seg:hover::after,
+.progress-seg:focus-visible::after {
+  content: attr(data-title);
+  position: absolute;
+  top: calc(100% + 12px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: #192630;
+  color: var(--text);
+  padding: 6px 11px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 30;
+  box-shadow: 0 6px 18px #0008;
+}
+.progress-seg:first-child:hover::after,
+.progress-seg:first-child:focus-visible::after {
+  left: 0;
+  transform: none;
+}
+.progress-seg:last-child:hover::after,
+.progress-seg:last-child:focus-visible::after {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+.progress-seg:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 main {
-  height: 100svh;
+  height: 100vh;
+  height: 100dvh;
   max-width: 1680px;
   margin: auto;
-  padding: 82px clamp(18px, 5vw, 76px) 92px;
+  padding: calc(var(--header-h) + 26px) clamp(18px, 5vw, 76px)
+    calc(var(--toolbar-h) + 28px);
+  padding-left: max(clamp(18px, 5vw, 76px), env(safe-area-inset-left));
+  padding-right: max(clamp(18px, 5vw, 76px), env(safe-area-inset-right));
   overflow-y: auto;
+  overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: #52616a transparent;
 }
 .slide {
   display: none;
-  min-height: calc(100svh - 174px);
+  min-height: calc(100vh - 174px);
+  min-height: calc(100dvh - 174px);
   animation: enter 0.35s ease both;
 }
 .slide.active {
@@ -470,30 +545,47 @@ h2 {
 .finale .voice-button {
   margin-top: 17px;
 }
+/* Нижняя панель во всю ширину — как в проекте Festival. */
 .toolbar {
   position: fixed;
   z-index: 25;
-  left: 50%;
-  bottom: 17px;
-  transform: translateX(-50%);
+  inset: auto 0 0;
+  height: var(--toolbar-h);
+  padding: 0 max(12px, env(safe-area-inset-right)) env(safe-area-inset-bottom)
+    max(12px, env(safe-area-inset-left));
   display: flex;
   align-items: center;
-  gap: 9px;
-  padding: 7px 10px;
-  border: 1px solid #ffffff25;
-  border-radius: 999px;
-  background: #101820ed;
-  backdrop-filter: blur(10px);
+  justify-content: center;
+  gap: 10px;
+  border-top: 1px solid var(--line);
+  background: #101820f2;
+  backdrop-filter: blur(13px);
 }
 .control {
-  width: 42px;
-  height: 42px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  padding: 0;
   border: 0;
   border-radius: 50%;
   background: #ffffff12;
   color: var(--text);
   font-size: 21px;
   cursor: pointer;
+  transition:
+    background 0.18s,
+    opacity 0.18s;
+}
+.control svg {
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .control.next {
   width: auto;
@@ -625,20 +717,28 @@ h2 {
   }
 }
 @media (max-width: 900px) {
+  :root {
+    --header-h: 56px;
+    --toolbar-h: 68px;
+  }
   body {
     overflow: hidden;
   }
   .top {
-    height: 56px;
+    height: var(--header-h);
   }
   .progress {
-    top: 56px;
+    top: var(--header-h);
+    height: 5px;
   }
   main {
-    padding: 76px 22px 88px;
+    padding: calc(var(--header-h) + 16px) clamp(16px, 3.5vw, 26px)
+      calc(var(--toolbar-h) + 18px);
+    padding-left: max(clamp(16px, 3.5vw, 26px), env(safe-area-inset-left));
+    padding-right: max(clamp(16px, 3.5vw, 26px), env(safe-area-inset-right));
   }
   .slide {
-    min-height: calc(100svh - 164px);
+    min-height: calc(100dvh - 160px);
   }
   .layout,
   .layout.image-left,
@@ -735,7 +835,8 @@ h2 {
     height: 6px;
   }
   .top {
-    padding: 0 13px;
+    padding: 0 max(13px, env(safe-area-inset-left));
+    padding-right: max(13px, env(safe-area-inset-right));
   }
   .eyebrow {
     font-size: 11px;
@@ -829,9 +930,9 @@ h2 {
     height: 34vh;
   }
   .toolbar {
-    bottom: 9px;
     gap: 5px;
-    padding: 5px 7px;
+    padding: 0 max(8px, env(safe-area-inset-left)) env(safe-area-inset-bottom)
+      max(8px, env(safe-area-inset-right));
   }
   .control {
     width: 37px;
@@ -1542,38 +1643,51 @@ h2 {
 .slide {
   position: relative;
 }
-.slide .voice-button {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  z-index: 8;
-  width: 46px;
-  height: 46px;
+.voice-button.toolbar-voice {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 44px;
+  height: 44px;
   margin: 0;
-  padding: 0;
-  display: grid;
-  place-items: center;
-  gap: 0;
-  border-radius: 50%;
-  background: #192630e8;
-  border-color: #ffffff55;
-  box-shadow: 0 4px 18px #0005;
+  padding: 0 16px;
+  border: 1px solid #ffffff38;
+  border-radius: 999px;
+  background: #ffffff12;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    border-color 0.2s,
+    color 0.2s;
 }
-.slide .voice-button svg {
-  width: 22px;
-  height: 22px;
+.voice-button.toolbar-voice:hover {
+  background: #ffffff22;
+  border-color: #ffffff70;
+}
+.voice-button.toolbar-voice svg {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
   fill: currentColor;
   stroke: currentColor;
   stroke-width: 1.7;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.slide .voice-button svg path + path {
+.voice-button.toolbar-voice svg path + path {
   fill: none;
 }
-.slide .voice-button.playing {
+.voice-button.toolbar-voice.playing {
   background: var(--accent);
   border-color: var(--accent);
+  color: #17212a;
+}
+.voice-label {
+  line-height: 1;
+  white-space: nowrap;
 }
 .layout {
   display: flex;
@@ -1616,12 +1730,6 @@ h2 {
   background: #101820;
 }
 @media (max-width: 900px) {
-  .slide .voice-button {
-    top: 8px;
-    right: 8px;
-    width: 42px;
-    height: 42px;
-  }
   .layout > .visual {
     height: min(42vh, 440px);
   }
@@ -1630,12 +1738,6 @@ h2 {
   }
 }
 @media (max-width: 600px) {
-  .slide .voice-button {
-    top: 5px;
-    right: 5px;
-    width: 40px;
-    height: 40px;
-  }
   .layout > .visual {
     height: min(38vh, 360px);
   }
@@ -1675,41 +1777,18 @@ h2 {
   background: var(--accent);
   transform: scale(1.55);
 }
-.toolbar {
-  gap: 8px;
-  padding: 8px 12px;
-}
 .slide-controls {
   display: flex;
   align-items: center;
   gap: 6px;
 }
 .control {
-  width: 44px;
-  height: 44px;
-  display: grid;
-  place-items: center;
-  flex: 0 0 auto;
   font-size: 20px;
-  transition:
-    background 0.18s,
-    opacity 0.18s;
-}
-.control svg {
-  width: 21px;
-  height: 21px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 .control.next {
   width: 46px;
   height: 46px;
   padding: 0;
-  display: grid;
-  place-items: center;
 }
 .control.edge {
   background: #ffffff08;
@@ -1728,6 +1807,9 @@ h2 {
 .counter {
   min-width: 64px;
 }
+.toolbar-voice .voice-label {
+  font-size: 13px;
+}
 .toolbar-divider {
   width: 1px;
   height: 28px;
@@ -1742,18 +1824,19 @@ h2 {
 @media (max-width: 460px) {
   .toolbar {
     gap: 3px;
-    padding: 6px;
+    padding: 0 max(6px, env(safe-area-inset-left)) env(safe-area-inset-bottom)
+      max(6px, env(safe-area-inset-right));
   }
   .slide-controls {
     gap: 2px;
   }
   .control {
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
   }
   .control.next {
-    width: 42px;
-    height: 42px;
+    width: 44px;
+    height: 44px;
   }
   .counter {
     min-width: 45px;
@@ -1764,8 +1847,8 @@ h2 {
     margin: 0 1px;
   }
   .control.fullscreen {
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
   }
 }
 .tatarstan-content {
@@ -2565,51 +2648,7 @@ h2 {
   margin-left: 0;
   margin-right: 0;
 }
-.slide-actions {
-  position: absolute;
-  z-index: 9;
-  top: 12px;
-  right: 12px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.slide-actions .voice-button,
-.slide-actions .region-map-trigger {
-  position: static !important;
-  inset: auto !important;
-  display: grid;
-  width: 42px;
-  height: 42px;
-  min-height: 42px;
-  margin: 0;
-  padding: 0;
-  place-items: center;
-  border: 1px solid #ffffff48;
-  border-radius: 50%;
-  background: #192630ed;
-  color: var(--text);
-  box-shadow: 0 4px 18px #0005;
-}
-.slide-actions .voice-button svg,
-.slide-actions .region-map-trigger svg {
-  width: 20px;
-  height: 20px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.7;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.slide-actions .voice-button.playing {
-  background: var(--accent);
-  color: #17212a;
-  border-color: var(--accent);
-}
-.slide-actions .region-map-trigger:hover {
-  background: #e5bb6922;
-  border-color: var(--accent);
-}
+
 .sr-only {
   position: absolute !important;
   width: 1px !important;
@@ -2806,16 +2845,6 @@ h2 {
 @media (max-width: 900px) {
   .city-preview-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .slide-actions {
-    top: 8px;
-    right: 8px;
-  }
-  .slide-actions .voice-button,
-  .slide-actions .region-map-trigger {
-    width: 40px;
-    height: 40px;
-    min-height: 40px;
   }
 }
 @media (max-width: 600px) {
@@ -3034,7 +3063,7 @@ h2 {
 .slide.active {
   align-items: stretch;
 }
-.slide.active > :not(.slide-actions) {
+.slide.active > * {
   width: min(100%, 960px);
   margin-left: auto;
   margin-right: auto;
@@ -3157,8 +3186,8 @@ h2 {
 }
 
 /* Keep the lunar-calendar and finale slides within the viewport, clear of the fixed controls. */
-.slide.active[data-layout="lunar-new-year"] > :not(.slide-actions),
-.slide.active[data-layout="finale"] > :not(.slide-actions) {
+.slide.active[data-layout="lunar-new-year"] > *,
+.slide.active[data-layout="finale"] > * {
   width: min(100%, 82vh);
 }
 .slide.active[data-layout="lunar-new-year"] .regional-newyear-heading h2,
@@ -3186,4 +3215,243 @@ main:has(.slide.active[data-layout="finale"])::-webkit-scrollbar {
   order: 2;
   width: min(100%, 960px);
   margin: 0 auto;
+}
+
+/* ---------- Планшеты (iPad): landscape 1024×768 / 1180×820 ---------- */
+@media (min-width: 901px) and (max-width: 1200px) {
+  :root {
+    --header-h: 56px;
+    --toolbar-h: 72px;
+  }
+  .top {
+    height: var(--header-h);
+    font-size: 14px;
+  }
+  .progress {
+    top: var(--header-h);
+  }
+  main {
+    padding-top: calc(var(--header-h) + 18px);
+    padding-bottom: calc(var(--toolbar-h) + 18px);
+    padding-left: clamp(24px, 3.4vw, 40px);
+    padding-right: clamp(24px, 3.4vw, 40px);
+  }
+  .slide {
+    min-height: calc(100dvh - var(--header-h) - var(--toolbar-h) - 36px);
+  }
+  h1 {
+    font-size: clamp(36px, 4.6vw, 58px);
+  }
+  h2 {
+    font-size: clamp(30px, 4vw, 50px);
+  }
+  .subline {
+    margin-top: 12px;
+    font-size: clamp(15px, 1.7vw, 20px);
+  }
+  .eyebrow {
+    margin-bottom: 10px;
+    font-size: 12px;
+  }
+  .layout {
+    grid-template-columns: minmax(230px, 0.9fr) minmax(0, 1.1fr);
+    gap: clamp(20px, 3vw, 38px);
+  }
+  .layout .story-copy p {
+    font-size: 15px;
+    line-height: 1.55;
+  }
+  .visual {
+    height: min(56vh, 430px);
+  }
+  .mapbox svg {
+    max-height: 52vh;
+  }
+  .globe-stage {
+    height: min(54vh, 420px);
+    min-height: 280px;
+  }
+  .two-scenes .scene-card {
+    height: 30vh;
+    min-height: 170px;
+  }
+  .finale .final-image {
+    height: min(42vh, 330px);
+  }
+}
+
+@media (min-width: 601px) and (max-width: 1200px) {
+  .top {
+    gap: 16px;
+  }
+  .brand {
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .dots {
+    gap: 4px;
+  }
+  .dot {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+/* Планшеты в портрете и любые сенсорные экраны: крупные тач-цели */
+@media (max-width: 1024px) and (min-width: 601px),
+  (hover: none) and (pointer: coarse) {
+  /* Зона нажатия точки больше самой точки (сама точка рисуется в ::before) */
+  .dot::after {
+    content: "";
+    position: absolute;
+    inset: -10px;
+  }
+  .dots {
+    gap: 10px;
+  }
+  .control {
+    width: 48px;
+    height: 48px;
+  }
+  .control svg {
+    width: 22px;
+    height: 22px;
+  }
+  .voice-button.toolbar-voice {
+    height: 48px;
+    padding: 0 18px;
+  }
+  .region-button,
+  .city-card-copy .region-map-trigger,
+  .volga-region-labels > button {
+    min-height: 52px;
+  }
+  .globe-controls button {
+    width: 42px;
+    height: 42px;
+  }
+  .globe-hint {
+    font-size: 13px;
+  }
+}
+
+/* На сенсорных экранах подсказки прогресса не «залипают» после касания */
+@media (hover: none) {
+  .progress-seg:hover::after {
+    content: none;
+  }
+  .dot:hover,
+  .control:not(:disabled):hover,
+  .voice-button.toolbar-voice:hover {
+    background: inherit;
+  }
+  .progress-seg:hover i {
+    background: #ffffff2b;
+  }
+  .progress-seg.done:hover i {
+    background: #ffffff55;
+  }
+  .progress-seg.now:hover i {
+    background: var(--accent);
+  }
+}
+
+/* Альбомная ориентация телефонов и низкие окна: компактная панель */
+@media (max-height: 520px) {
+  :root {
+    --toolbar-h: 58px;
+  }
+  .voice-label {
+    display: none;
+  }
+  .voice-button.toolbar-voice {
+    padding: 0 12px;
+  }
+  main {
+    padding-top: calc(var(--header-h) + 10px);
+    padding-bottom: calc(var(--toolbar-h) + 10px);
+  }
+}
+
+/* Планшетный ландшафт: текст и картинка рядом, без «прыжков» высоты */
+@media (min-width: 760px) and (max-width: 1200px) and (orientation: landscape) {
+  .slide.active > .layout,
+  .slide.active > .layout.image-left {
+    display: grid;
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+    align-items: center;
+    gap: clamp(20px, 3vw, 40px);
+  }
+  .slide.active > .layout .visual {
+    order: 0;
+  }
+  .slide.active > .layout.image-left .story-copy {
+    order: 0;
+  }
+  .slide.active > .layout .visual,
+  .slide.active .layout > .visual,
+  .slide.active .cover-layout > .visual {
+    height: calc(100dvh - var(--header-h) - var(--toolbar-h) - 80px) !important;
+    max-height: 540px;
+    aspect-ratio: auto !important;
+  }
+}
+
+/* Нижняя панель: подпись озвучки скрывается, когда места мало */
+@media (max-width: 560px) {
+  .voice-label {
+    display: none;
+  }
+  .voice-button.toolbar-voice {
+    padding: 0 13px;
+  }
+  .toolbar-divider {
+    display: none;
+  }
+  .toolbar {
+    justify-content: space-between;
+    padding-left: max(10px, env(safe-area-inset-left));
+    padding-right: max(10px, env(safe-area-inset-right));
+  }
+}
+
+/* Атрибуты width/height у картинок не должны перебивать aspect-ratio:
+   иначе карточки городов и галереи тянутся на полную высоту файла. */
+.city-preview img,
+.gallery-card img,
+.scene-card img {
+  height: auto;
+  max-height: 100%;
+}
+
+/* Планшетный ландшафт: слайды с заголовком над картинкой (Татарстан)
+   должны умещаться в экран без «уезжания» подписи под панель. */
+@media (min-width: 760px) and (max-width: 1200px) and (orientation: landscape) {
+  .slide.active[data-layout="tatarstan"] {
+    justify-content: flex-start;
+  }
+  .slide.active[data-layout="tatarstan"] .tatarstan-content {
+    gap: 8px;
+  }
+  .slide.active[data-layout="tatarstan"] h2 {
+    font-size: clamp(28px, 3.6vw, 42px);
+  }
+  .slide.active[data-layout="tatarstan"] .detail-copy {
+    margin-top: 0;
+    font-size: 15px;
+  }
+  .slide.active[data-layout="tatarstan"] .tatarstan-stage {
+    height: calc(100dvh - var(--header-h) - var(--toolbar-h) - 170px);
+    max-height: none;
+    aspect-ratio: auto;
+  }
+  .slide.active[data-layout="tatarstan"] .tatarstan-stage > img {
+    object-fit: cover;
+    object-position: center 35%;
+  }
+  /* Лунный календарь и Поволжье: подписи не должны наезжать на панель */
+  .slide.active[data-layout="lunar-new-year"] .region-preview,
+  .slide.active[data-layout="volga"] .volga-visual {
+    max-height: calc(100dvh - var(--header-h) - var(--toolbar-h) - 230px);
+  }
 }

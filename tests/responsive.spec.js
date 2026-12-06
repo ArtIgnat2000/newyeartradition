@@ -7,7 +7,7 @@ test("slide 10 keeps region controls below the image without horizontal overflow
   await expect(page.locator(".slide.active h1")).toBeVisible();
 
   await page
-    .getByRole("button", { name: "Слайд 10: Поволжье — Новый год" })
+    .getByRole("button", { name: "Перейти к слайду 10: Поволжье — Новый год" })
     .click();
   const selector = page.locator(".slide.active .volga-region-labels");
   const illustration = page.locator(".slide.active .volga-visual");
