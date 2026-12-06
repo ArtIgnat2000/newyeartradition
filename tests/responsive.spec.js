@@ -1,5 +1,36 @@
 import { expect, test } from "@playwright/test";
 
+test("cover credit and round school logo fit above the fixed toolbar", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const cover = page.locator('.slide.active[data-layout="cover"]');
+  await expect(cover.locator(".project-credit")).toBeVisible();
+
+  const layout = await page.evaluate(() => {
+    const cover = document.querySelector('.slide.active[data-layout="cover"]');
+    const heading = cover.querySelector("h1").getBoundingClientRect();
+    const credit = cover
+      .querySelector(".project-credit")
+      .getBoundingClientRect();
+    const logo = cover
+      .querySelector(".naash-round-logo")
+      .getBoundingClientRect();
+    const toolbar = document.querySelector(".toolbar").getBoundingClientRect();
+    return {
+      creditBelowTitle: credit.top >= heading.bottom,
+      creditAboveToolbar: credit.bottom <= toolbar.top,
+      logoIsRound: Math.abs(logo.width - logo.height) < 1,
+      noHorizontalOverflow:
+        document.documentElement.scrollWidth <= window.innerWidth,
+    };
+  });
+  expect(layout.creditBelowTitle).toBe(true);
+  expect(layout.creditAboveToolbar).toBe(true);
+  expect(layout.logoIsRound).toBe(true);
+  expect(layout.noHorizontalOverflow).toBe(true);
+});
+
 test("slide 10 keeps region controls below the image without horizontal overflow", async ({
   page,
 }) => {

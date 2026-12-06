@@ -1,5 +1,21 @@
 import { expect, test } from "@playwright/test";
 
+test("the cover removes the tagline and credits the author and school", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const cover = page.locator('.slide.active[data-layout="cover"]');
+  await expect(cover.locator(".subline")).toHaveCount(0);
+  await expect(cover.locator(".project-credit")).toContainText(
+    "Проект Виктора Игнатьева",
+  );
+  await expect(cover.locator(".project-credit")).toContainText("4Б · НААШ 186");
+  await expect(
+    cover.getByRole("img", { name: "Круглый логотип НААШ 186" }),
+  ).toBeVisible();
+  await expect(cover.locator(".naash-round-logo circle")).toHaveCount(3);
+});
+
 test("the release number is visible and uses a valid semantic version", async ({
   page,
 }) => {
