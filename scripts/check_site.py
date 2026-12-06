@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 from html.parser import HTMLParser
 from pathlib import Path
@@ -46,6 +47,9 @@ class MarkupAudit(HTMLParser):
         self.stack: list[tuple[str, int]] = []
         self.ids: set[str] = set()
         self.slide_titles: list[str] = []
+        self.release_version: str | None = None
+        self.release_badge_text = ""
+        self.in_release_badge = False
         self.errors: list[str] = []
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
@@ -56,6 +60,9 @@ class MarkupAudit(HTMLParser):
             if element_id in self.ids:
                 self.errors.append(f"duplicate id {element_id!r} at line {line}")
             self.ids.add(element_id)
+        if element_id == "releaseBadge":
+            self.release_version = values.get("data-release-version")
+            self.in_release_badge = True
         title = values.get("data-title")
         if tag == "section" and "slide" in (values.get("class") or "").split():
             if not title:
@@ -87,7 +94,13 @@ class MarkupAudit(HTMLParser):
         if tag not in VOID_TAGS:
             self.stack.append((tag, line))
 
+    def handle_data(self, data: str) -> None:
+        if self.in_release_badge:
+            self.release_badge_text += data
+
     def handle_endtag(self, tag: str) -> None:
+        if tag == "span" and self.in_release_badge:
+            self.in_release_badge = False
         if tag in VOID_TAGS:
             return
         if not self.stack:
@@ -139,6 +152,24 @@ def main() -> int:
     html = (ROOT / "quest.html").read_text(encoding="utf-8")
     css = (ROOT / "styles.css").read_text(encoding="utf-8")
     app = (ROOT / "app.js").read_text(encoding="utf-8")
+    package = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))
+    lockfile = json.loads((ROOT / "package-lock.json").read_text(encoding="utf-8"))
+    release_version = package.get("version")
+    if not isinstance(release_version, str) or not re.fullmatch(
+        r"\d+\.\d+\.\d+", release_version
+    ):
+        errors.append("package.json must contain a semantic release version")
+    lock_versions = (
+        lockfile.get("version"),
+        lockfile.get("packages", {}).get("", {}).get("version"),
+    )
+    if any(version != release_version for version in lock_versions):
+        errors.append("package.json and package-lock.json release versions must match")
+    release_badge = audits["quest.html"]
+    if release_badge.release_version != release_version:
+        errors.append("the website release badge must match package.json")
+    if release_badge.release_badge_text.strip() != f"v{release_version}":
+        errors.append("the website release badge must display its semantic version")
     if re.search(r"\bonclick\s*=", html, re.IGNORECASE):
         errors.append(
             "quest.html should use delegated actions, not inline onclick handlers"
