@@ -1,5 +1,47 @@
 import { expect, test } from "@playwright/test";
 
+test("the release number is visible and uses a valid semantic version", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const badge = page.locator("#releaseBadge");
+  await expect(badge).toBeVisible();
+  const version = await badge.getAttribute("data-release-version");
+  expect(version).toMatch(/^[0-9]+[.][0-9]+[.][0-9]+$/);
+  await expect(badge).toHaveText(`v${version}`);
+});
+
+test("the globe control is clearly labeled in the fixed bottom toolbar", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const globeControl = page.locator("#openGlobe");
+  await expect(globeControl).toBeVisible();
+  await expect(globeControl.locator(".globe-control-label")).toHaveText(
+    "Глобус",
+  );
+
+  const placement = await page.evaluate(() => {
+    const button = document.getElementById("openGlobe");
+    const toolbar = button.closest(".toolbar");
+    const buttonRect = button.getBoundingClientRect();
+    const toolbarRect = toolbar.getBoundingClientRect();
+    return {
+      buttonInsideToolbar:
+        buttonRect.top >= toolbarRect.top &&
+        buttonRect.bottom <= toolbarRect.bottom,
+      toolbarAtScreenBottom: Math.abs(toolbarRect.bottom - innerHeight) < 1,
+      labelDisplay: getComputedStyle(
+        button.querySelector(".globe-control-label"),
+      ).display,
+      screenWidth: innerWidth,
+    };
+  });
+  expect(placement.buttonInsideToolbar).toBe(true);
+  expect(placement.toolbarAtScreenBottom).toBe(true);
+  expect(placement.labelDisplay === "none").toBe(placement.screenWidth <= 600);
+});
+
 test("region map dialog traps focus and restores it on Escape", async ({
   page,
 }) => {

@@ -79,7 +79,7 @@ test("Old New Year artwork has a separate WOW footer and a compact heading", asy
     };
   });
   expect(imageLayout.footerBelowImage).toBe(true);
-  expect(imageLayout.headingFontSize).toBeLessThanOrEqual(52);
+  expect(imageLayout.headingFontSize).toBeLessThanOrEqual(42);
   expect(imageLayout.noHorizontalOverflow).toBe(true);
   expect(imageLayout.footerAboveToolbar).toBe(true);
 });
