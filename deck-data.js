@@ -71,6 +71,23 @@ export const mapLocations = {
     image: "images/globe-vladivostok-storybook.jpg",
     alt: "Сказочный зимний Владивосток с Золотым мостом и праздничной ёлкой у бухты",
   },
+  russia: {
+    label: "Россия",
+    note: "Города от Москвы до Владивостока",
+    lat: 61.524,
+    lon: 105.3188,
+    kind: "group",
+    group: [
+      "moscow",
+      "petersburg",
+      "nizhny",
+      "kazan",
+      "yakutsk",
+      "ulanude",
+      "novosibirsk",
+      "vladivostok",
+    ],
+  },
   kalmykia: {
     label: "Калмыкия",
     note: "Юг европейской части России",

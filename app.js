@@ -1,10 +1,28 @@
 import { cityFrames, mapLocations } from "./deck-data.js";
 
 const slides = [...document.querySelectorAll(".slide")],
-  dots = document.getElementById("dots");
-let current = 0;
+  dots = document.getElementById("dots"),
+  progress = document.getElementById("progress"),
+  voiceControl = document.getElementById("voiceControl"),
+  globeControl = document.getElementById("openGlobe");
+let current = 0,
+  mapReturnFocus = null,
+  selectedPlaceKey =
+    document.querySelector("#regionList .region-button.active")?.dataset
+      .region || "kalmykia";
 let globeModulePromise = null;
 const globeInstances = new Map();
+const narrationTracks = slides.map((slide) => {
+  const button = slide.querySelector(".voice-button");
+  if (!button) return null;
+  const track = {
+    action: button.dataset.action,
+    audioId: button.dataset.audioId || "",
+  };
+  button.remove();
+  return track;
+});
+const progressSegments = [];
 
 function isGlobeVisible(name) {
   return name === "main"
@@ -42,6 +60,19 @@ function setGlobeActive(name, active) {
 const narration = new Audio();
 let playingNarration = null,
   activeVoiceButton = null;
+function updateGlobeControl() {
+  const slide = slides[current];
+  const requestedKey =
+    slide.dataset.layout === "lunar-new-year"
+      ? selectedPlaceKey
+      : slide.dataset.mapKey || "russia";
+  const regionKey = mapLocations[requestedKey] ? requestedKey : "russia";
+  const place = mapLocations[regionKey];
+  const label = `Открыть глобус: ${place.label}`;
+  globeControl.dataset.regionKey = regionKey;
+  globeControl.setAttribute("aria-label", label);
+  globeControl.title = label;
+}
 function updateNavigation() {
   const first = current === 0,
     last = current === slides.length - 1;
@@ -53,16 +84,31 @@ function updateNavigation() {
     "aria-label",
     `Слайд ${current + 1} из ${slides.length}: ${slides[current].dataset.title}`,
   );
+  progressSegments.forEach((segment, index) => {
+    segment.classList.toggle("done", index < current);
+    segment.classList.toggle("now", index === current);
+    segment.setAttribute("aria-current", index === current ? "step" : "false");
+  });
+  const track = narrationTracks[current];
+  voiceControl.disabled = !track;
+  voiceControl.dataset.audioId = track?.audioId || "";
+  voiceControl.dataset.narrationMode = track?.action || "";
+  if (!voiceControl.classList.contains("playing"))
+    setVoiceButton(voiceControl, false);
+  updateGlobeControl();
 }
 function setVoiceButton(button, playing) {
   if (!button) return;
   button.classList.toggle("playing", playing);
   button.setAttribute("aria-pressed", String(playing));
-  button.setAttribute(
-    "aria-label",
-    playing ? "Остановить озвучку" : "Прослушать озвучку",
-  );
-  button.title = playing ? "Остановить озвучку" : "Прослушать озвучку";
+  const isMainControl = button === voiceControl;
+  const label = playing
+    ? "Остановить озвучку"
+    : isMainControl
+      ? `Прослушать озвучку: ${slides[current].dataset.title}`
+      : "Прослушать озвучку";
+  button.setAttribute("aria-label", label);
+  button.title = label;
 }
 function stopNarration() {
   narration.pause();
@@ -87,6 +133,12 @@ function playAudioFile(key, src, button) {
 function playNarration(n, button) {
   playAudioFile(n, `audio/narration-${String(n).padStart(2, "0")}.mp3`, button);
 }
+function playActiveNarration(button = voiceControl) {
+  const track = narrationTracks[current];
+  if (!track) return;
+  if (track.action === "play-volga-narration") playVolgaNarration(button);
+  else if (track.audioId) playNarration(Number(track.audioId), button);
+}
 narration.onended = () => {
   setVoiceButton(activeVoiceButton, false);
   playingNarration = null;
@@ -109,8 +161,6 @@ function goTo(i) {
     d.setAttribute("aria-current", n === current ? "step" : "false");
   });
   updateNavigation();
-  document.getElementById("progress").style.width =
-    `${(100 * (current + 1)) / slides.length}%`;
   document.getElementById("deck").scrollTo({ top: 0, behavior: "smooth" });
   setGlobeActive("main", current === 1);
   if (current === 1) {
@@ -124,41 +174,73 @@ function next() {
 function prev() {
   goTo(current - 1);
 }
-slides.forEach((slide) => {
-  const mapButton = slide.querySelector(".region-map-trigger"),
-    voiceButton = slide.querySelector(".voice-button");
-  if (!mapButton && !voiceButton) return;
-  const actions = document.createElement("div");
-  actions.className = "slide-actions";
-  actions.setAttribute("role", "group");
-  actions.setAttribute("aria-label", "Действия слайда");
-  if (mapButton) {
-    mapButton.setAttribute(
-      "aria-label",
-      mapButton.getAttribute("aria-label")?.replace("на карте", "на глобусе") ||
-        "Открыть глобус",
-    );
-    actions.append(mapButton);
-  }
-  if (voiceButton) actions.append(voiceButton);
-  slide.append(actions);
+const deck = document.getElementById("deck");
+let touchStart = null;
+deck.addEventListener(
+  "pointerdown",
+  (event) => {
+    if (event.pointerType !== "touch" || event.isPrimary === false) return;
+    if (
+      event.target instanceof Element &&
+      event.target.closest(
+        "button, a, input, select, textarea, [contenteditable='true'], .globe-stage",
+      )
+    )
+      return;
+    touchStart = { x: event.clientX, y: event.clientY };
+  },
+  { passive: true },
+);
+deck.addEventListener(
+  "pointerup",
+  (event) => {
+    if (!touchStart || event.pointerType !== "touch") {
+      touchStart = null;
+      return;
+    }
+    const deltaX = event.clientX - touchStart.x;
+    const deltaY = event.clientY - touchStart.y;
+    touchStart = null;
+    if (Math.abs(deltaX) < 64 || Math.abs(deltaX) < Math.abs(deltaY) * 1.35)
+      return;
+    if (deltaX < 0) next();
+    else prev();
+  },
+  { passive: true },
+);
+deck.addEventListener("pointercancel", () => (touchStart = null), {
+  passive: true,
 });
-slides.forEach((s, i) => {
-  const b = document.createElement("button");
-  b.className = "dot" + (i === 0 ? " active" : "");
-  b.title = s.dataset.title;
-  b.setAttribute("aria-label", `Слайд ${i + 1}: ${s.dataset.title}`);
-  b.setAttribute("aria-current", i === 0 ? "step" : "false");
-  b.dataset.slideIndex = String(i);
-  dots.appendChild(b);
+slides.forEach((slide, index) => {
+  const dot = document.createElement("button");
+  dot.type = "button";
+  dot.className = "dot" + (index === 0 ? " active" : "");
+  dot.title = slide.dataset.title;
+  dot.setAttribute("aria-label", `Слайд ${index + 1}: ${slide.dataset.title}`);
+  dot.setAttribute("aria-current", index === 0 ? "step" : "false");
+  dot.dataset.slideIndex = String(index);
+  dots.appendChild(dot);
+
+  const segment = document.createElement("button");
+  segment.type = "button";
+  segment.className = "progress-seg";
+  segment.dataset.slideIndex = String(index);
+  segment.dataset.title = slide.dataset.title;
+  segment.setAttribute(
+    "aria-label",
+    `Перейти к слайду ${index + 1}: ${slide.dataset.title}`,
+  );
+  segment.setAttribute("aria-current", index === 0 ? "step" : "false");
+  const segmentTrack = document.createElement("span");
+  segmentTrack.setAttribute("aria-hidden", "true");
+  segment.appendChild(segmentTrack);
+  progress.appendChild(segment);
+  progressSegments.push(segment);
 });
 updateNavigation();
-let mapReturnFocus = null,
-  selectedPlaceKey = "kalmykia";
 function openRegionMap(key) {
   const place = mapLocations[key];
   if (!place) return;
-  selectedPlaceKey = key;
   mapReturnFocus = document.activeElement;
   document.getElementById("regionMapTitle").textContent = place.label;
   document.getElementById("regionMapNote").textContent =
@@ -177,10 +259,6 @@ function openRegionMap(key) {
       globe.setActive(modal.classList.contains("open"));
     });
   });
-}
-function openSelectedRegionMap() {
-  const active = document.querySelector("#regionList .region-button.active");
-  openRegionMap(active?.dataset.region || "kalmykia");
 }
 function closeRegionMap() {
   const modal = document.getElementById("regionMapModal");
@@ -205,8 +283,8 @@ function renderCityGallery() {
     const image = document.createElement("img");
     image.loading = "lazy";
     image.decoding = "async";
-    image.width = 941;
-    image.height = 1672;
+    image.width = 1672;
+    image.height = 941;
     image.src = cityFrames[card.index].src;
     image.alt = card.alt;
     const title = document.createElement("span");
@@ -325,6 +403,15 @@ function playVolgaNarration(button) {
       button,
     );
 }
+function setWowText(captionId, text) {
+  const target = document
+    .getElementById(captionId)
+    ?.querySelector(".fest-wow-text");
+  if (target) {
+    target.setAttribute("aria-live", "polite");
+    target.textContent = text || "";
+  }
+}
 function selectVolgaRegion(button) {
   const resumeVolgaNarration =
     typeof playingNarration === "string" &&
@@ -341,11 +428,8 @@ function selectVolgaRegion(button) {
   image.classList.remove("fade-in");
   void image.offsetWidth;
   image.classList.add("fade-in");
-  document.getElementById("volgaCaption").textContent = button.dataset.caption;
-  if (resumeVolgaNarration)
-    playVolgaNarration(
-      document.querySelector('[data-layout="volga"] .voice-button'),
-    );
+  setWowText("volgaCaption", button.dataset.wow);
+  if (resumeVolgaNarration) playVolgaNarration(voiceControl);
 }
 function selectRegion(button) {
   document
@@ -357,13 +441,9 @@ function selectRegion(button) {
   img.classList.remove("fade-in");
   void img.offsetWidth;
   img.classList.add("fade-in");
-  document.getElementById("regionCaption").textContent = button.dataset.name;
+  setWowText("regionCaption", button.dataset.wow);
   selectedPlaceKey = button.dataset.region;
-  const mapButton = document.getElementById("mapSelectedRegion");
-  mapButton.setAttribute(
-    "aria-label",
-    `Показать ${mapLocations[selectedPlaceKey]?.label || "выбранный регион"} на глобусе`,
-  );
+  updateGlobeControl();
 }
 function openImageViewer(imgId, captionId) {
   const img = document.getElementById(imgId);
@@ -371,8 +451,9 @@ function openImageViewer(imgId, captionId) {
   viewerImage.decoding = "async";
   viewerImage.src = img.src;
   viewerImage.alt = img.alt;
+  const caption = document.getElementById(captionId);
   document.getElementById("viewerCaption").textContent =
-    document.getElementById(captionId).textContent;
+    caption.querySelector(".fest-wow-text")?.textContent || caption.textContent;
   openImageViewerModal();
 }
 function closeImageViewer() {
@@ -417,14 +498,14 @@ document.addEventListener("click", (event) => {
     case "play-narration":
       playNarration(Number(trigger.dataset.audioId), trigger);
       break;
-    case "open-region-map":
+    case "play-active-narration":
+      playActiveNarration(trigger);
+      break;
+    case "open-active-region-map":
       openRegionMap(trigger.dataset.regionKey);
       break;
     case "play-volga-narration":
       playVolgaNarration(trigger);
-      break;
-    case "open-selected-region-map":
-      openSelectedRegionMap();
       break;
     case "start-city-slideshow":
       startCitySlideshow();
