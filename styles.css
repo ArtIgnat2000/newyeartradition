@@ -3883,3 +3883,61 @@ body.theatre main {
     font-size: 10px;
   }
 }
+
+/* Cover authorship and school seal. */
+.slide.active[data-layout="cover"] .project-credit {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: max-content;
+  max-width: 100%;
+  margin-top: clamp(16px, 2.5vh, 24px);
+  padding: 9px 18px 9px 9px;
+  border: 1px solid #aa7a3160;
+  border-radius: 999px;
+  background: #fffefa;
+  box-shadow: 0 12px 28px #0003;
+}
+.naash-round-logo {
+  display: block;
+  flex: 0 0 auto;
+  width: 72px;
+  height: 72px;
+  filter: drop-shadow(0 3px 5px #20344b20);
+}
+.project-credit-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.project-credit-title {
+  color: var(--chrome-ink);
+  font-size: clamp(16px, 1.5vw, 20px);
+  font-weight: 800;
+  line-height: 1.2;
+}
+.project-credit-school {
+  color: var(--chrome-muted);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+}
+@media (max-width: 600px) {
+  .slide.active[data-layout="cover"] .project-credit {
+    gap: 10px;
+    margin-top: 14px;
+    padding: 7px 12px 7px 7px;
+  }
+  .naash-round-logo {
+    width: 58px;
+    height: 58px;
+  }
+  .project-credit-title {
+    font-size: 14px;
+  }
+  .project-credit-school {
+    font-size: 12px;
+  }
+}
