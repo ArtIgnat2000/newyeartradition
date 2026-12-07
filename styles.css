@@ -5079,27 +5079,30 @@ body.theatre main {
   flex: 0 0 auto;
 }
 
-/* The cover is a clean title-and-hero composition; the credit is in the header. */
+/* The cover follows the single-column title-and-art rhythm of the reference decks. */
 .slide.active[data-layout="cover"] > .cover-layout {
   display: flex;
   flex-direction: column;
   align-items: stretch;
+  width: 100%;
+  margin: 0;
   gap: clamp(8px, 1.4vh, 18px);
 }
 .slide.active[data-layout="cover"] .cover-layout .story-copy {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
+  gap: 0;
   width: 100%;
+  max-width: none;
   margin: 0;
 }
 .slide.active[data-layout="cover"] .cover-layout .story-copy > .eyebrow {
-  margin: 0;
+  margin: 0 0 10px;
 }
 .slide.active[data-layout="cover"] .cover-layout .story-copy > h1 {
-  font-size: clamp(30px, 4.2vw, 62px);
-  line-height: 1.02;
+  font-size: clamp(32px, 4.1vw, 58px);
+  line-height: 1.14;
   white-space: normal;
 }
 .slide.active[data-layout="cover"] .cover-layout > .cover-visual {
@@ -5108,7 +5111,15 @@ body.theatre main {
   height: auto !important;
   max-height: none;
   aspect-ratio: 16 / 9;
-  margin-inline: auto;
+  align-self: flex-start;
+  margin: 0;
+}
+
+@media (min-width: 601px) and (orientation: landscape) and (max-height: 820px) {
+  .slide.active[data-layout="cover"] .cover-layout .story-copy > h1 {
+    font-size: clamp(24px, 3.2vw, 38px);
+    line-height: 1.08;
+  }
 }
 
 @media (max-width: 600px) {

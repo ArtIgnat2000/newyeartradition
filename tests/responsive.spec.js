@@ -50,6 +50,31 @@ test("top navigation keeps project credits visible without duplicate dot navigat
   expect(layout.noHorizontalOverflow).toBe(true);
 });
 
+test("cover heading and artwork share a common left edge", async ({ page }) => {
+  await page.goto("/");
+  const alignment = await page.evaluate(() => {
+    const cover = document.querySelector('.slide.active[data-layout="cover"]');
+    const copy = cover.querySelector(".story-copy").getBoundingClientRect();
+    const eyebrow = cover.querySelector(".eyebrow").getBoundingClientRect();
+    const title = cover.querySelector("h1").getBoundingClientRect();
+    const artwork = cover
+      .querySelector(".cover-visual")
+      .getBoundingClientRect();
+    const toolbar = document.querySelector(".toolbar").getBoundingClientRect();
+    const leftEdges = [copy.left, eyebrow.left, title.left, artwork.left];
+    return {
+      leftEdgeSpread: Math.max(...leftEdges) - Math.min(...leftEdges),
+      artworkAboveToolbar: artwork.bottom <= toolbar.top,
+      noHorizontalOverflow:
+        document.documentElement.scrollWidth <= window.innerWidth,
+    };
+  });
+
+  expect(alignment.leftEdgeSpread).toBeLessThanOrEqual(1);
+  expect(alignment.artworkAboveToolbar).toBe(true);
+  expect(alignment.noHorizontalOverflow).toBe(true);
+});
+
 test("slide 10 keeps region controls reachable without horizontal overflow", async ({
   page,
 }) => {
