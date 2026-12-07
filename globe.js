@@ -5,6 +5,98 @@ const CITY_KEYS = Object.keys(places).filter(
   (key) => places[key].kind === "city",
 );
 const instances = new Map();
+const LABEL_PRIORITY = [
+  "moscow",
+  "petersburg",
+  "nizhny",
+  "kazan",
+  "novosibirsk",
+  "yakutsk",
+  "ulanude",
+  "vladivostok",
+];
+
+function placeLabels(labels, width, height) {
+  const edge = 6;
+  const gap = 5;
+  const directions = [
+    [0, -1],
+    [0, 1],
+    [-1, 0],
+    [1, 0],
+    [-1, -1],
+    [1, -1],
+    [-1, 1],
+    [1, 1],
+  ];
+  const priority = new Map(LABEL_PRIORITY.map((key, index) => [key, index]));
+  const placed = [];
+  const measuredLabels = labels
+    .map((item) => ({
+      ...item,
+      labelWidth: item.label.offsetWidth,
+      labelHeight: item.label.offsetHeight,
+    }))
+    .sort(
+      (first, second) =>
+        (priority.get(first.key) ?? LABEL_PRIORITY.length) -
+        (priority.get(second.key) ?? LABEL_PRIORITY.length),
+    );
+
+  for (const item of measuredLabels) {
+    const { labelWidth, labelHeight } = item;
+    let best = null;
+
+    for (const ring of [1, 1.7, 2.4, 3.4, 4.8, 6.8, 9.6]) {
+      for (const [directionX, directionY] of directions) {
+        const centerX = item.x + directionX * (labelWidth / 2 + gap * ring);
+        const centerY = item.y + directionY * (labelHeight / 2 + gap * ring);
+        const left = THREE.MathUtils.clamp(
+          centerX - labelWidth / 2,
+          edge,
+          Math.max(edge, width - labelWidth - edge),
+        );
+        const top = THREE.MathUtils.clamp(
+          centerY - labelHeight / 2,
+          edge,
+          Math.max(edge, height - labelHeight - edge),
+        );
+        const bounds = {
+          left: left - gap / 2,
+          right: left + labelWidth + gap / 2,
+          top: top - gap / 2,
+          bottom: top + labelHeight + gap / 2,
+        };
+        const overlap = placed.reduce((total, other) => {
+          const overlapWidth = Math.max(
+            0,
+            Math.min(bounds.right, other.right) -
+              Math.max(bounds.left, other.left),
+          );
+          const overlapHeight = Math.max(
+            0,
+            Math.min(bounds.bottom, other.bottom) -
+              Math.max(bounds.top, other.top),
+          );
+          return total + overlapWidth * overlapHeight;
+        }, 0);
+        const distance = Math.hypot(
+          left + labelWidth / 2 - item.x,
+          top + labelHeight / 2 - item.y,
+        );
+        const score = (overlap ? 100_000 + overlap * 100 : 0) + distance;
+        if (!best || score < best.score) best = { left, top, bounds, score };
+        if (!overlap) break;
+      }
+      if (best && best.score < 100_000) break;
+    }
+
+    item.label.style.transform = "none";
+    item.label.style.left = `${best.left}px`;
+    item.label.style.top = `${best.top}px`;
+    placed.push(best.bounds);
+  }
+}
 
 function globePosition(latitude, longitude, radius = 1) {
   const phi = ((longitude + 180) * Math.PI) / 180;
@@ -262,6 +354,7 @@ function initGlobe(stage) {
       return;
     if (!dragging && now > resumeSpinAt) earthGroup.rotation.y += 0.001;
     renderer.render(scene, camera);
+    const visibleLabels = [];
     for (const [key, marker] of markers) {
       const label = labels.get(key);
       marker.getWorldPosition(projected);
@@ -274,10 +367,15 @@ function initGlobe(stage) {
         Math.abs(projected.y) < 1.15;
       label.hidden = !visible;
       if (visible) {
-        label.style.left = `${(projected.x * 0.5 + 0.5) * stage.clientWidth}px`;
-        label.style.top = `${(-projected.y * 0.5 + 0.5) * stage.clientHeight}px`;
+        visibleLabels.push({
+          key,
+          label,
+          x: (projected.x * 0.5 + 0.5) * stage.clientWidth,
+          y: (-projected.y * 0.5 + 0.5) * stage.clientHeight,
+        });
       }
     }
+    placeLabels(visibleLabels, stage.clientWidth, stage.clientHeight);
     scheduleRender();
   }
 
