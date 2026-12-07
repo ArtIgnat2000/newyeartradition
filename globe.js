@@ -47,7 +47,7 @@ function placeLabels(labels, width, height) {
     const { labelWidth, labelHeight } = item;
     let best = null;
 
-    for (const ring of [1, 1.7, 2.4]) {
+    for (const ring of [1, 1.7, 2.4, 3.4, 4.8, 6.8, 9.6]) {
       for (const [directionX, directionY] of directions) {
         const centerX = item.x + directionX * (labelWidth / 2 + gap * ring);
         const centerY = item.y + directionY * (labelHeight / 2 + gap * ring);
