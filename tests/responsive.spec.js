@@ -879,3 +879,55 @@ test("every slide keeps its heading on the left edge of its artwork", async ({
     expect(alignment.noHorizontalOverflow, label).toBe(true);
   }
 });
+
+test("every slide is vertically centered inside the stage", async ({
+  page,
+}) => {
+  await page.goto("/");
+  // Единый стиль вертикального выравнивания: контент каждого слайда центрируется
+  // в сцене, поэтому поля сверху и снизу совпадают. Слайд, прижатый к верхнему краю,
+  // ломает ритм при перелистывании и падает в этом тесте.
+  const layoutOrder = await page.evaluate(() =>
+    [...document.querySelectorAll(".slide")].map(
+      (slide) => slide.dataset.layout,
+    ),
+  );
+  expect(layoutOrder).toHaveLength(13);
+
+  for (let index = 0; index < layoutOrder.length; index += 1) {
+    const metrics = await page.evaluate(async (activeIndex) => {
+      const all = [...document.querySelectorAll(".slide")];
+      all.forEach((slide, i) =>
+        slide.classList.toggle("active", i === activeIndex),
+      );
+      await new Promise((resolve) =>
+        requestAnimationFrame(() => setTimeout(resolve, 60)),
+      );
+      const current = all[activeIndex];
+      const stage = current.getBoundingClientRect();
+      let top = Infinity;
+      let bottom = -Infinity;
+      for (const element of current.querySelectorAll("*")) {
+        const style = getComputedStyle(element);
+        if (style.position === "absolute" || style.position === "fixed")
+          continue;
+        if (style.display === "none" || style.visibility === "hidden") continue;
+        const rect = element.getBoundingClientRect();
+        if (rect.height < 2 || rect.width < 2) continue;
+        top = Math.min(top, rect.top);
+        bottom = Math.max(bottom, rect.bottom);
+      }
+      return {
+        top: top - stage.top,
+        bottom: stage.bottom - bottom,
+      };
+    }, index);
+
+    expect(
+      Math.abs(metrics.top - metrics.bottom),
+      `${layoutOrder[index]}: slide content must be vertically centered (top ${Math.round(
+        metrics.top,
+      )}px, bottom ${Math.round(metrics.bottom)}px)`,
+    ).toBeLessThanOrEqual(2);
+  }
+});
