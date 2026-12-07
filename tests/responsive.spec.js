@@ -101,18 +101,27 @@ test("slide 10 keeps region controls reachable without horizontal overflow", asy
     const stackedLandscape = matchMedia(
       "(min-width: 601px) and (orientation: landscape)",
     ).matches;
+    const imageForControls =
+      selectors.parentElement.querySelector(".volga-visual");
     return {
       controlsFollowLayout: layout.nextElementSibling === selectors,
       controlsBeforeImage: selectorRect.bottom <= imageRect.top,
       controlsAfterImage: imageRect.bottom <= selectorRect.top,
+      controlsBelowCallout:
+        !imageForControls ||
+        selectorRect.top >=
+          imageForControls.querySelector(".fest-wow").getBoundingClientRect()
+            .bottom -
+            1,
       stackedLandscape,
       noHorizontalOverflow:
         document.documentElement.scrollWidth <= window.innerWidth,
     };
   });
   expect(layoutOrder.controlsFollowLayout).toBe(true);
-  expect(layoutOrder.controlsBeforeImage).toBe(layoutOrder.stackedLandscape);
-  expect(layoutOrder.controlsAfterImage).toBe(!layoutOrder.stackedLandscape);
+  expect(layoutOrder.controlsBeforeImage).toBe(false);
+  expect(layoutOrder.controlsAfterImage).toBe(true);
+  expect(layoutOrder.controlsBelowCallout).toBe(true);
   expect(layoutOrder.noHorizontalOverflow).toBe(true);
 
   await page.locator(".volga-region-choice").nth(1).click();
@@ -210,6 +219,8 @@ test("landscape story slides stack the heading above prominent artwork", async (
         copyAboveArtwork: copyRect.bottom <= artworkRect.top,
         controlsAboveArtwork:
           !controls || controlsRect.bottom <= artworkRect.top,
+        controlsBelowArtwork:
+          !controls || controlsRect.top >= artworkRect.bottom - 1,
         artworkWidth: artworkRect.width,
         imageBelowToolbar: imageRect ? imageRect.bottom <= toolbarTop : true,
         calloutBelowImage:
@@ -226,7 +237,11 @@ test("landscape story slides stack the heading above prominent artwork", async (
     });
 
     expect(layout.copyAboveArtwork, layout.layout).toBe(true);
-    expect(layout.controlsAboveArtwork, layout.layout).toBe(true);
+    if (layout.layout === "volga") {
+      expect(layout.controlsBelowArtwork, layout.layout).toBe(true);
+    } else {
+      expect(layout.controlsAboveArtwork, layout.layout).toBe(true);
+    }
     expect(layout.artworkWidth, layout.layout).toBeGreaterThanOrEqual(648);
     expect(layout.imageBelowToolbar, layout.layout).toBe(true);
     expect(layout.calloutBelowImage, layout.layout).toBe(true);
@@ -293,7 +308,7 @@ test("lunar-new-year WOW footer follows the selected region", async ({
   expect(position).toBe(true);
 });
 
-test("iPad landscape stacks region controls above the artwork and keeps navigation reachable", async ({
+test("iPad landscape stacks region controls below the artwork and keeps navigation reachable", async ({
   page,
 }, testInfo) => {
   test.skip(testInfo.project.name !== "tablet-landscape");
@@ -332,6 +347,7 @@ test("iPad landscape stacks region controls above the artwork and keeps navigati
     return {
       copyBeforeImage: copyRect.bottom <= imageRect.top,
       controlsBeforeImage: selectorRect.bottom <= imageRect.top,
+      controlsAfterImage: imageRect.bottom <= selectorRect.top,
       illustrationIsProminent: imageRect.width > window.innerWidth * 0.5,
       voiceInsideToolbar:
         voiceRect.top >= toolbarRect.top &&
@@ -343,7 +359,7 @@ test("iPad landscape stacks region controls above the artwork and keeps navigati
     };
   });
   expect(tabletLayout.copyBeforeImage).toBe(true);
-  expect(tabletLayout.controlsBeforeImage).toBe(true);
+  expect(tabletLayout.controlsAfterImage).toBe(true);
   expect(tabletLayout.illustrationIsProminent).toBe(true);
   expect(tabletLayout.voiceInsideToolbar).toBe(true);
   expect(tabletLayout.toolbarAtScreenBottom).toBe(true);
@@ -768,4 +784,98 @@ test("non-cover artwork uses deferred image decoding", async ({ page }) => {
   await expect(
     page.locator('img[src$="cover-ded-moroz-proportioned.jpg"]'),
   ).toHaveAttribute("fetchpriority", "high");
+});
+
+test("every slide keeps its heading on the left edge of its artwork", async ({
+  page,
+}) => {
+  await page.goto("/");
+  // Раскладка проекта: шапка каждого слайда начинается по левой границе иллюстрации,
+  // а пояснение и элементы выбора региона не выходят за её правую границу.
+  const slides = [
+    { index: 0, layout: "cover", anchor: ".cover-visual img" },
+    { index: 1, layout: "russia", anchor: ".globe-stage" },
+    { index: 2, layout: "common-new-year", anchor: ".wow-visual img" },
+    { index: 3, layout: "yakutia-ysyakh", anchor: ".wow-visual img" },
+    { index: 4, layout: "old-new-year", anchor: ".wow-visual img" },
+    { index: 5, layout: "buryatia-sagaalgan", anchor: ".wow-visual img" },
+    { index: 6, layout: "buryatia-sagaan-ubgen", anchor: ".wow-visual img" },
+    { index: 7, layout: "tatarstan", anchor: ".tatarstan-stage img" },
+    { index: 8, layout: "udmurtia-tol-babai", anchor: ".wow-visual img" },
+    { index: 9, layout: "volga", anchor: ".volga-visual img" },
+    { index: 10, layout: "lunar-new-year", anchor: ".region-preview img" },
+    { index: 11, layout: "winter-cities", anchor: ".city-preview-grid img" },
+    { index: 12, layout: "finale", anchor: ".final-image img" },
+  ];
+
+  for (const slide of slides) {
+    await page.locator(".progress-seg").nth(slide.index).click();
+    await page.waitForTimeout(380);
+
+    const alignment = await page.evaluate((slide) => {
+      const current = document.querySelector(
+        `.slide.active[data-layout="${slide.layout}"]`,
+      );
+      const artwork = current.querySelector(slide.anchor);
+      const artworkRect = artwork.getBoundingClientRect();
+      const eyebrow = current.querySelector(".eyebrow").getBoundingClientRect();
+      const title = current.querySelector("h1, h2").getBoundingClientRect();
+      const detail = current.querySelector(".subline, .tatarstan-note");
+      const detailRect = detail?.getBoundingClientRect();
+      const headingBottom = Math.max(
+        eyebrow.bottom,
+        title.bottom,
+        detailRect ? detailRect.bottom : 0,
+      );
+      const controls = current.querySelector(
+        ".volga-region-labels, .lunar-side .region-grid",
+      );
+      const controlsRect = controls?.getBoundingClientRect();
+      return {
+        artworkTop: artworkRect.top,
+        headingBottom,
+        artworkLeft: artworkRect.left,
+        artworkRight: artworkRect.right,
+        eyebrowLeft: eyebrow.left,
+        titleLeft: title.left,
+        detailRight: detailRect?.right,
+        controlsLeft: controlsRect?.left,
+        controlsRight: controlsRect?.right,
+        noHorizontalOverflow:
+          document.documentElement.scrollWidth <= window.innerWidth,
+      };
+    }, slide);
+
+    const label = slide.layout;
+    expect(
+      alignment.artworkTop - alignment.headingBottom,
+      // Шапка не должна прижиматься к иллюстрации: между ними всегда есть зазор.
+      `${label}: heading must keep a gap above the artwork`,
+    ).toBeGreaterThanOrEqual(6);
+    expect(
+      Math.abs(alignment.eyebrowLeft - alignment.artworkLeft),
+      `${label}: eyebrow must align with the artwork's left edge`,
+    ).toBeLessThanOrEqual(1.5);
+    expect(
+      Math.abs(alignment.titleLeft - alignment.artworkLeft),
+      `${label}: heading must align with the artwork's left edge`,
+    ).toBeLessThanOrEqual(1.5);
+    if (typeof alignment.detailRight === "number") {
+      expect(
+        alignment.detailRight,
+        `${label}: supporting copy must not pass the artwork's right edge`,
+      ).toBeLessThanOrEqual(alignment.artworkRight + 1.5);
+    }
+    if (typeof alignment.controlsRight === "number") {
+      expect(
+        alignment.controlsLeft,
+        `${label}: region controls must start at the artwork's left edge`,
+      ).toBeGreaterThanOrEqual(alignment.artworkLeft - 1.5);
+      expect(
+        alignment.controlsRight,
+        `${label}: region controls must not pass the artwork's right edge`,
+      ).toBeLessThanOrEqual(alignment.artworkRight + 1.5);
+    }
+    expect(alignment.noHorizontalOverflow, label).toBe(true);
+  }
 });

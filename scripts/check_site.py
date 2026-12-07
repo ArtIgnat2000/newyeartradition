@@ -152,6 +152,7 @@ def main() -> int:
     html = (ROOT / "quest.html").read_text(encoding="utf-8")
     css = (ROOT / "styles.css").read_text(encoding="utf-8")
     app = (ROOT / "app.js").read_text(encoding="utf-8")
+    globe = (ROOT / "globe.js").read_text(encoding="utf-8")
     package = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))
     lockfile = json.loads((ROOT / "package-lock.json").read_text(encoding="utf-8"))
     release_version = package.get("version")
@@ -191,6 +192,23 @@ def main() -> int:
         errors.append(
             "generated gallery images must be lazy-loaded and decoded asynchronously"
         )
+
+    # Cache-busting: every first-party asset reference must carry the release version,
+    # otherwise browsers keep showing the previous stylesheet or script after an update.
+    versioned_refs = (
+        ("quest.html", "styles.css", html),
+        ("quest.html", "app.js", html),
+        ("app.js", "deck-data.js", app),
+        ("app.js", "globe.js", app),
+        ("globe.js", "deck-data.js", globe),
+    )
+    for filename, asset, text in versioned_refs:
+        expected = f"{asset}?v={release_version}"
+        if expected not in text:
+            errors.append(
+                f"{filename} must reference {asset} with ?v={release_version} "
+                "so browsers load the current release"
+            )
 
     volga_start = html.find('data-layout="volga"')
     if volga_start >= 0:
