@@ -4,7 +4,7 @@
 
 ## Номер релиза
 
-Текущий релиз сайта — **v1.0.9**; номер виден в шапке презентации. При каждом обновлении повышайте версию командой `npm version patch --no-git-tag-version`, затем обновляйте текстовый бейдж в `quest.html`. `scripts/check_site.py` проверяет совпадение версии в бейдже, `package.json` и `package-lock.json`.
+Текущий релиз сайта — **v1.0.10**; номер виден в шапке презентации. При каждом обновлении повышайте версию командой `npm version patch --no-git-tag-version`, затем обновляйте текстовый бейдж в `quest.html`. `scripts/check_site.py` проверяет совпадение версии в бейдже, `package.json` и `package-lock.json`.
 
 Логотип НААШ взят из [репозитория AttractionsNN](https://github.com/ArtIgnat2000/AttractionsNN/blob/main/assets/images/naash-logo.png); локальная копия для обложки хранится в `images/naash-logo.png`.
 
