@@ -1,6 +1,6 @@
 import * as THREE from "./vendor/three.module.js";
 
-import { mapLocations as places } from "./deck-data.js?v=1.0.10";
+import { mapLocations as places } from "./deck-data.js?v=1.0.11";
 const CITY_KEYS = Object.keys(places).filter(
   (key) => places[key].kind === "city",
 );
