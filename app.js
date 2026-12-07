@@ -1,4 +1,4 @@
-import { cityFrames, mapLocations } from "./deck-data.js?v=1.0.12";
+import { cityFrames, mapLocations } from "./deck-data.js?v=1.1.0";
 
 const slides = [...document.querySelectorAll(".slide")],
   progress = document.getElementById("progress"),
@@ -22,6 +22,7 @@ const narrationTracks = slides.map((slide) => {
   return track;
 });
 const progressSegments = [];
+const mindmapSlide = document.querySelector('.slide[data-layout="mindmap"]');
 
 function isGlobeVisible(name) {
   return name === "main"
@@ -31,7 +32,7 @@ function isGlobeVisible(name) {
 
 async function ensureGlobe(name) {
   try {
-    globeModulePromise ??= import("./globe.js?v=1.0.12").catch((error) => {
+    globeModulePromise ??= import("./globe.js?v=1.1.0").catch((error) => {
       globeModulePromise = null;
       throw error;
     });
@@ -61,6 +62,16 @@ let playingNarration = null,
   activeVoiceButton = null;
 function updateGlobeControl() {
   const slide = slides[current];
+  if (slide.dataset.layout === "mindmap") {
+    globeControl.disabled = true;
+    globeControl.setAttribute(
+      "aria-label",
+      "Глобус недоступен на карте путешествия",
+    );
+    globeControl.title = "Глобус недоступен на карте путешествия";
+    return;
+  }
+  globeControl.disabled = false;
   const requestedKey =
     slide.dataset.layout === "lunar-new-year"
       ? selectedPlaceKey
@@ -158,6 +169,7 @@ function goTo(i) {
   updateNavigation();
   document.getElementById("deck").scrollTo({ top: 0, behavior: "smooth" });
   setGlobeActive("main", current === 1);
+  if (slides[current] === mindmapSlide) requestAnimationFrame(drawMindLinks);
   if (current === 1) {
     void ensureGlobe("main").then((globe) => globe?.setActive(current === 1));
     document.querySelector(".route-lights")?.beginElement?.();
@@ -584,3 +596,133 @@ document.addEventListener("keydown", (e) => {
   else if (e.key === "Escape" && document.fullscreenElement)
     document.exitFullscreen?.();
 });
+
+/* Интерактивная карта путешествия: связи между узлами и нелинейные переходы. */
+const mindBoard = document.querySelector(".mindmap-board");
+const mindSvg = mindBoard?.querySelector(".mindmap-links");
+const mindNodes = mindBoard
+  ? [...mindBoard.querySelectorAll(".mind-node")]
+  : [];
+const mindLinks = [];
+let mindNodeSeq = 0;
+
+function drawMindLinks() {
+  if (!mindBoard || !mindLinks.length || !mindBoard.offsetParent) return;
+  const board = mindBoard.getBoundingClientRect();
+  for (const { paths, from, to } of mindLinks) {
+    const a = from.getBoundingClientRect();
+    const b = to.getBoundingClientRect();
+    if (!a.width || !b.width) continue;
+    let d;
+    if (b.top >= a.bottom - 2 && b.left < a.right - 4) {
+      const x1 = a.left + a.width / 2 - board.left;
+      const y1 = a.bottom - board.top;
+      const x2 = b.left + b.width / 2 - board.left;
+      const y2 = b.top - board.top;
+      const dy = Math.max(10, (y2 - y1) * 0.6);
+      d = `M ${x1} ${y1} C ${x1} ${y1 + dy}, ${x2} ${y2 - dy}, ${x2} ${y2}`;
+    } else {
+      const x1 = a.right - board.left;
+      const y1 = a.top + a.height / 2 - board.top;
+      const x2 = b.left - board.left;
+      const y2 = b.top + b.height / 2 - board.top;
+      // Лист во второй колонке: уводим линию в «канал» между колонками,
+      // чтобы она не перечёркивала соседние узлы.
+      const ratio = to.dataset.mindCol === "1" ? 0.82 : 0.55;
+      const dx = Math.max(14, (x2 - x1) * ratio);
+      d = `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`;
+    }
+    for (const path of paths) path.setAttribute("d", d);
+  }
+}
+
+function setMindFocus(node) {
+  if (!mindSvg) return;
+  const id = node?.dataset.node;
+  for (const { paths, from, to } of mindLinks) {
+    const hot =
+      Boolean(id) && (from.dataset.node === id || to.dataset.node === id);
+    for (const path of paths) {
+      path.classList.toggle("is-hot", hot);
+      path.classList.toggle("is-faded", Boolean(id) && !hot);
+    }
+  }
+}
+
+if (mindBoard && mindSvg) {
+  const ns = "http://www.w3.org/2000/svg";
+  const defs = document.createElementNS(ns, "defs");
+  defs.innerHTML =
+    '<linearGradient id="mindLinkGradient" x1="0" y1="0" x2="1" y2="0">' +
+    '<stop offset="0%" stop-color="#e3b96f"></stop>' +
+    '<stop offset="100%" stop-color="#74d3c6"></stop>' +
+    "</linearGradient>";
+  mindSvg.append(defs);
+
+  mindBoard.querySelectorAll(".mind-leaves").forEach((group) => {
+    [...group.children].forEach((leaf, index) => {
+      leaf.dataset.mindCol = String(index % 2);
+    });
+  });
+  for (const node of mindNodes) {
+    if (!node.dataset.node)
+      node.dataset.node = `mind-node-${(mindNodeSeq += 1)}`;
+    const slideIndex = Number(node.dataset.slide);
+    const title = node.querySelector(".mind-node-title")?.textContent?.trim();
+    if (title && Number.isFinite(slideIndex))
+      node.setAttribute(
+        "aria-label",
+        `Перейти к слайду ${slideIndex + 1}: ${title}`,
+      );
+  }
+
+  const root = mindBoard.querySelector(".mind-node--root");
+  const addLink = (from, to) => {
+    const paths = ["mind-link-glow", "mind-link"].map((className) => {
+      const path = document.createElementNS(ns, "path");
+      path.setAttribute("class", className);
+      path.setAttribute("pathLength", "1");
+      if (className === "mind-link-glow")
+        path.setAttribute("stroke", "#e3b96f");
+      else path.setAttribute("stroke", "url(#mindLinkGradient)");
+      path.style.setProperty("--mind-delay", String(4 + mindLinks.length));
+      mindSvg.append(path);
+      return path;
+    });
+    mindLinks.push({ paths, from, to });
+  };
+
+  if (root) {
+    const branchSelector = ".mind-node--branch";
+    mindBoard.querySelectorAll(branchSelector).forEach((branch) => {
+      addLink(root, branch);
+      const group = branch.closest(".mind-branch");
+      group
+        ?.querySelectorAll(".mind-node--leaf")
+        .forEach((leaf) => addLink(branch, leaf));
+    });
+  }
+
+  mindBoard.addEventListener("click", (event) => {
+    const node = event.target.closest(".mind-node");
+    if (!node) return;
+    const index = Number(node.dataset.slide);
+    if (Number.isFinite(index)) goTo(index);
+  });
+  mindBoard.addEventListener("pointerover", (event) => {
+    const node = event.target.closest(".mind-node");
+    if (node) setMindFocus(node);
+  });
+  mindBoard.addEventListener("pointerout", (event) => {
+    if (event.target.closest(".mind-node")) setMindFocus(null);
+  });
+  mindBoard.addEventListener("focusin", (event) => {
+    const node = event.target.closest(".mind-node");
+    if (node) setMindFocus(node);
+  });
+  mindBoard.addEventListener("focusout", () => setMindFocus(null));
+
+  window.addEventListener("resize", () => requestAnimationFrame(drawMindLinks));
+  document.fonts?.ready?.then(drawMindLinks);
+  drawMindLinks();
+}

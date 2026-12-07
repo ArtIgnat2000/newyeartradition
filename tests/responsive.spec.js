@@ -12,7 +12,7 @@ test("top navigation keeps project credits visible without duplicate dot navigat
   ).toBeVisible();
   await expect(page.locator("header.top .release-badge")).toBeVisible();
   await expect(page.locator("header.top .dots")).toHaveCount(0);
-  await expect(page.locator("#progress .progress-seg")).toHaveCount(13);
+  await expect(page.locator("#progress .progress-seg")).toHaveCount(14);
 
   const layout = await page.evaluate(() => {
     const header = document.querySelector(".top").getBoundingClientRect();
@@ -313,7 +313,7 @@ test("iPad landscape stacks region controls below the artwork and keeps navigati
 }, testInfo) => {
   test.skip(testInfo.project.name !== "tablet-landscape");
   await page.goto("/");
-  await expect(page.locator(".progress-seg")).toHaveCount(13);
+  await expect(page.locator(".progress-seg")).toHaveCount(14);
 
   await page
     .getByRole("button", {
@@ -386,7 +386,7 @@ test("iPad landscape stacks region controls below the artwork and keeps navigati
       }),
     );
   });
-  await expect(page.locator("#counter")).toHaveText("11 / 13");
+  await expect(page.locator("#counter")).toHaveText("11 / 14");
 });
 
 test("the Russia globe sits below its compact heading and clears tablet controls", async ({
@@ -528,7 +528,7 @@ test("short landscape slides clear the toolbar and keep the Tatarstan title on o
   await page.setViewportSize({ width: 801, height: 424 });
   await page.goto("/");
 
-  for (let slideIndex = 0; slideIndex < 13; slideIndex += 1) {
+  for (let slideIndex = 0; slideIndex < 14; slideIndex += 1) {
     if (slideIndex > 0)
       await page.locator(".progress-seg").nth(slideIndex).click();
     await page.waitForTimeout(380);
@@ -545,7 +545,9 @@ test("short landscape slides clear the toolbar and keep the Tatarstan title on o
             style.display !== "none" &&
             style.visibility !== "hidden" &&
             style.position !== "absolute" &&
-            style.position !== "fixed"
+            style.position !== "fixed" &&
+            // Скрытые SVG-связи карты имеют нулевой прямоугольник — их не учитываем.
+            element.getBoundingClientRect().height > 1
           );
         },
       );
@@ -594,7 +596,7 @@ test("full-width short landscape keeps every slide above the toolbar", async ({
   await page.setViewportSize({ width: 1602, height: 600 });
   await page.goto("/");
 
-  for (let slideIndex = 0; slideIndex < 13; slideIndex += 1) {
+  for (let slideIndex = 0; slideIndex < 14; slideIndex += 1) {
     if (slideIndex > 0)
       await page.locator(".progress-seg").nth(slideIndex).click();
     await page.waitForTimeout(380);
@@ -611,7 +613,9 @@ test("full-width short landscape keeps every slide above the toolbar", async ({
             style.display !== "none" &&
             style.visibility !== "hidden" &&
             style.position !== "absolute" &&
-            style.position !== "fixed"
+            style.position !== "fixed" &&
+            // Скрытые SVG-связи карты имеют нулевой прямоугольник — их не учитываем.
+            element.getBoundingClientRect().height > 1
           );
         },
       );
@@ -653,7 +657,7 @@ test("landscape breakpoints keep every slide and its controls clear of the toolb
     });
     await page.goto("/");
 
-    for (let slideIndex = 0; slideIndex < 13; slideIndex += 1) {
+    for (let slideIndex = 0; slideIndex < 14; slideIndex += 1) {
       if (slideIndex > 0)
         await page.locator(".progress-seg").nth(slideIndex).click();
       await page.waitForTimeout(380);
@@ -673,7 +677,9 @@ test("landscape breakpoints keep every slide and its controls clear of the toolb
               style.display !== "none" &&
               style.display !== "contents" &&
               style.visibility !== "hidden" &&
-              !["absolute", "fixed"].includes(style.position)
+              !["absolute", "fixed"].includes(style.position) &&
+              // Скрытые SVG-связи карты имеют нулевой прямоугольник — их не учитываем.
+              element.getBoundingClientRect().height > 1
             );
           },
         );
@@ -892,7 +898,7 @@ test("every slide is vertically centered inside the stage", async ({
       (slide) => slide.dataset.layout,
     ),
   );
-  expect(layoutOrder).toHaveLength(13);
+  expect(layoutOrder).toHaveLength(14);
 
   for (let index = 0; index < layoutOrder.length; index += 1) {
     const metrics = await page.evaluate(async (activeIndex) => {
@@ -930,4 +936,52 @@ test("every slide is vertically centered inside the stage", async ({
       )}px, bottom ${Math.round(metrics.bottom)}px)`,
     ).toBeLessThanOrEqual(2);
   }
+});
+
+test("mind map offers non-linear navigation and draws its links", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.locator("#progress .progress-seg").nth(13).click();
+  await expect(page.locator("#counter")).toHaveText("14 / 14");
+  await expect(page.locator(".mind-node")).toHaveCount(17);
+
+  const layout = await page.evaluate(() => {
+    const board = document.querySelector(".mindmap-board");
+    const slide = document.querySelector('.slide[data-layout="mindmap"]');
+    const toolbar = document.querySelector(".toolbar").getBoundingClientRect();
+    const boardRect = board.getBoundingClientRect();
+    const paths = [...document.querySelectorAll(".mindmap-links path")];
+    const nodes = [...document.querySelectorAll(".mind-node")];
+    return {
+      boardAboveToolbar: boardRect.bottom <= toolbar.top + 1,
+      noOverflowX: nodes.every(
+        (node) =>
+          node.getBoundingClientRect().right <= boardRect.right + 1 &&
+          node.getBoundingClientRect().left >= boardRect.left - 1,
+      ),
+      linksDrawn: paths.filter((path) => path.getAttribute("d")).length,
+      linksTotal: paths.length,
+      slideFits: slide.scrollHeight <= slide.clientHeight + 1,
+    };
+  });
+  expect(layout.boardAboveToolbar).toBe(true);
+  expect(layout.noOverflowX).toBe(true);
+  expect(layout.linksTotal).toBe(32);
+  expect(layout.linksDrawn).toBe(32);
+  expect(layout.slideFits).toBe(true);
+
+  // Нелинейный переход: сразу с карты на «Города России» (12-й слайд).
+  await page.locator(".mind-node", { hasText: "Города России" }).click();
+  await expect(page.locator("#counter")).toHaveText("12 / 14");
+  await expect(page.locator(".slide.active")).toHaveAttribute(
+    "data-layout",
+    "winter-cities",
+  );
+
+  // С клавиатуры: корневой узел возвращает на первый слайд.
+  await page.locator("#progress .progress-seg").nth(13).click();
+  await page.locator(".mind-node--root").focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#counter")).toHaveText("1 / 14");
 });

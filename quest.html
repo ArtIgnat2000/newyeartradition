@@ -8,7 +8,7 @@
     />
     <meta name="theme-color" content="#f8f5ed" />
     <title>Волшебное путешествие — новогодние традиции народов России</title>
-    <link rel="stylesheet" href="styles.css?v=1.0.12" />
+    <link rel="stylesheet" href="styles.css?v=1.1.0" />
   </head>
   <body>
     <header class="top">
@@ -38,10 +38,10 @@
         <span
           class="release-badge"
           id="releaseBadge"
-          data-release-version="1.0.12"
-          aria-label="Релиз 1.0.12"
-          title="Релиз 1.0.12"
-          >v1.0.12</span
+          data-release-version="1.1.0"
+          aria-label="Релиз 1.1.0"
+          title="Релиз 1.1.0"
+          >v1.1.0</span
         >
       </div>
     </header>
@@ -668,6 +668,194 @@
           </svg>
         </button>
       </section>
+      <section
+        class="slide mindmap-slide"
+        data-title="Карта путешествия"
+        data-layout="mindmap"
+      >
+        <div class="mindmap" id="mindmap">
+          <div class="mindmap-head">
+            <p class="eyebrow">Карта путешествия</p>
+            <h2>Куда хотите заглянуть?</h2>
+            <p class="mindmap-hint">
+              Нажмите на ветвь или остановку — и вернётесь к нужному слайду.
+            </p>
+          </div>
+          <div
+            class="mindmap-board"
+            role="group"
+            aria-label="Интерактивная карта презентации"
+          >
+            <svg
+              class="mindmap-links"
+              aria-hidden="true"
+              focusable="false"
+            ></svg>
+            <div class="mindmap-tree">
+              <button
+                class="mind-node mind-node--root"
+                type="button"
+                data-slide="0"
+                data-node="root"
+              >
+                <span class="mind-node-kicker">Начало пути</span>
+                <span class="mind-node-title">Волшебное путешествие</span>
+                <span class="mind-node-note">13 остановок</span>
+              </button>
+              <div class="mindmap-branches">
+                <div class="mind-branch mind-branch--gold">
+                  <button
+                    class="mind-node mind-node--branch"
+                    type="button"
+                    data-slide="1"
+                    data-node="branch-russia"
+                  >
+                    <span class="mind-node-title">Россия</span>
+                    <span class="mind-node-note">2 остановки</span>
+                  </button>
+                  <div class="mind-leaves">
+                    <button
+                      class="mind-node mind-node--leaf"
+                      type="button"
+                      data-slide="1"
+                    >
+                      <span class="mind-node-index">2</span>
+                      <span class="mind-node-title">11 часовых поясов</span>
+                    </button>
+                    <button
+                      class="mind-node mind-node--leaf"
+                      type="button"
+                      data-slide="11"
+                    >
+                      <span class="mind-node-index">12</span>
+                      <span class="mind-node-title">Города России</span>
+                    </button>
+                  </div>
+                </div>
+                <div class="mind-branch mind-branch--teal">
+                  <button
+                    class="mind-node mind-node--branch"
+                    type="button"
+                    data-slide="2"
+                    data-node="branch-holiday"
+                  >
+                    <span class="mind-node-title">Праздник</span>
+                    <span class="mind-node-note">2 остановки</span>
+                  </button>
+                  <div class="mind-leaves">
+                    <button
+                      class="mind-node mind-node--leaf"
+                      type="button"
+                      data-slide="2"
+                    >
+                      <span class="mind-node-index">3</span>
+                      <span class="mind-node-title">Новый год 1 января</span>
+                    </button>
+                    <button
+                      class="mind-node mind-node--leaf"
+                      type="button"
+                      data-slide="4"
+                    >
+                      <span class="mind-node-index">5</span>
+                      <span class="mind-node-title">Старый Новый год</span>
+                    </button>
+                  </div>
+                </div>
+                <div class="mind-branch mind-branch--copper">
+                  <button
+                    class="mind-node mind-node--branch"
+                    type="button"
+                    data-slide="3"
+                    data-node="branch-peoples"
+                  >
+                    <span class="mind-node-title">Народы</span>
+                    <span class="mind-node-note">7 остановок</span>
+                  </button>
+                  <div class="mind-leaves">
+                    <button
+                      class="mind-node mind-node--leaf"
+                      type="button"
+                      data-slide="3"
+                    >
+                      <span class="mind-node-index">4</span>
+                      <span class="mind-node-title">Якутия · Ысыах</span>
+                    </button>
+                    <button
+                      class="mind-node mind-node--leaf"
+                      type="button"
+                      data-slide="5"
+                    >
+                      <span class="mind-node-index">6</span>
+                      <span class="mind-node-title">Бурятия · Сагаалган</span>
+                    </button>
+                    <button
+                      class="mind-node mind-node--leaf"
+                      type="button"
+                      data-slide="6"
+                    >
+                      <span class="mind-node-index">7</span>
+                      <span class="mind-node-title">Белый Старец</span>
+                    </button>
+                    <button
+                      class="mind-node mind-node--leaf"
+                      type="button"
+                      data-slide="7"
+                    >
+                      <span class="mind-node-index">8</span>
+                      <span class="mind-node-title">Татарстан · Кыш Бабай</span>
+                    </button>
+                    <button
+                      class="mind-node mind-node--leaf"
+                      type="button"
+                      data-slide="8"
+                    >
+                      <span class="mind-node-index">9</span>
+                      <span class="mind-node-title">Удмуртия · Тол Бабай</span>
+                    </button>
+                    <button
+                      class="mind-node mind-node--leaf"
+                      type="button"
+                      data-slide="9"
+                    >
+                      <span class="mind-node-index">10</span>
+                      <span class="mind-node-title">Поволжье · Сурхури</span>
+                    </button>
+                    <button
+                      class="mind-node mind-node--leaf"
+                      type="button"
+                      data-slide="10"
+                    >
+                      <span class="mind-node-index">11</span>
+                      <span class="mind-node-title">Лунный календарь</span>
+                    </button>
+                  </div>
+                </div>
+                <div class="mind-branch mind-branch--silver">
+                  <button
+                    class="mind-node mind-node--branch"
+                    type="button"
+                    data-slide="12"
+                    data-node="branch-finale"
+                  >
+                    <span class="mind-node-title">Итог</span>
+                    <span class="mind-node-note">1 остановка</span>
+                  </button>
+                  <div class="mind-leaves">
+                    <button
+                      class="mind-node mind-node--leaf"
+                      type="button"
+                      data-slide="12"
+                    >
+                      <span class="mind-node-index">13</span>
+                      <span class="mind-node-title">Новый год объединяет</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
     </main>
     <nav class="toolbar" aria-label="Навигация по презентации">
       <div
@@ -691,8 +879,8 @@
           role="status"
           aria-live="polite"
           aria-atomic="true"
-          aria-label="Слайд 1 из 13: Волшебное путешествие"
-          >1 / 13</span
+          aria-label="Слайд 1 из 14: Волшебное путешествие"
+          >1 / 14</span
         ><button
           class="control next"
           id="nextSlide"
@@ -869,6 +1057,6 @@
         ▶ Запустить показ
       </button>
     </div>
-    <script type="module" src="app.js?v=1.0.12"></script>
+    <script type="module" src="app.js?v=1.1.0"></script>
   </body>
 </html>
