@@ -5306,3 +5306,396 @@ body.theatre main {
     width: min(100%, 85svh, 720px) !important;
   }
 }
+
+/* Шапка не прижимается к иллюстрации: зазор действует во всех ориентациях. */
+.slide.active[data-layout="lunar-new-year"] {
+  gap: clamp(10px, 1.5vh, 18px);
+}
+
+/* v1.0.5: шапка и рисунок живут в одной колонке шириной с рисунок.
+   В образце eyebrow стоит над заголовком слева, пояснение прижато к правому краю рисунка. */
+@media (min-width: 601px) and (orientation: landscape) {
+  .slide.active {
+    /* Ширина рисунка на широких экранах задаётся высотой кадра. */
+    --stage-w: min(100%, 82svh, 1120px);
+  }
+  .slide.active:not([data-layout="cover"]):not([data-layout="russia"]):not(
+      [data-layout="winter-cities"]
+    )
+    > .layout {
+    width: var(--stage-w);
+    margin-inline: auto;
+  }
+  .slide.active:not([data-layout="cover"]) .layout > .wow-visual,
+  .slide.active:not([data-layout="cover"]) .layout > .visual,
+  .slide.active[data-layout="tatarstan"] .tatarstan-stage,
+  .slide.active[data-layout="lunar-new-year"] .lunar-layout .region-preview,
+  .slide.active[data-layout="finale"] .final-image {
+    width: 100% !important;
+    max-width: none;
+    margin: 0;
+  }
+  .slide.active .layout .story-copy {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.65fr);
+  }
+  .slide.active .layout .story-copy > h1,
+  .slide.active .layout .story-copy > h2 {
+    white-space: normal;
+  }
+  .slide.active[data-layout="volga"] .story-copy > h2 {
+    font-size: clamp(26px, 2.7vw, 42px);
+    line-height: 1.04;
+  }
+  .slide.active .layout .story-copy > .subline {
+    justify-self: end;
+    text-align: right;
+  }
+
+  /* Татарстан: заголовок и пояснение — в пределах ширины рисунка. */
+  .slide.active[data-layout="tatarstan"] .tatarstan-content {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "heading"
+      "note"
+      "visual";
+    gap: clamp(8px, 1.2vh, 14px);
+    width: var(--stage-w);
+    margin-inline: auto;
+    justify-items: stretch;
+  }
+  .slide.active[data-layout="tatarstan"] .tatarstan-heading {
+    grid-area: heading;
+  }
+  .slide.active[data-layout="tatarstan"] .tatarstan-note {
+    grid-area: note;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    text-align: left;
+  }
+  .slide.active[data-layout="tatarstan"] .tatarstan-stage {
+    grid-area: visual;
+    margin: 0;
+    align-self: stretch;
+  }
+  .slide.active[data-layout="tatarstan"] .tatarstan-heading h2 {
+    white-space: normal;
+  }
+
+  /* Поволжье: выбор региона переезжает под блок «Вау», по ширине рисунка. */
+  .slide.active[data-layout="volga"] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "copy"
+      "visual"
+      "regions";
+    align-content: start;
+    justify-items: stretch;
+    gap: clamp(8px, 1.2vh, 14px);
+    width: var(--stage-w);
+    margin-inline: auto;
+  }
+  .slide.active[data-layout="volga"] > .layout {
+    display: contents;
+  }
+  .slide.active[data-layout="volga"] .story-copy {
+    grid-area: copy;
+  }
+  .slide.active[data-layout="volga"] .volga-visual {
+    grid-area: visual;
+    width: 100% !important;
+    margin: 0;
+  }
+  .slide.active[data-layout="volga"] > .volga-region-labels {
+    grid-area: regions;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+    margin: 0;
+  }
+  .slide.active[data-layout="volga"] .volga-region-labels > button {
+    min-width: 0;
+    align-items: center;
+    padding: 8px 10px;
+    text-align: center;
+  }
+
+  /* Лунный календарь: шапка и сетка регионов — по ширине рисунка. */
+  .slide.active[data-layout="lunar-new-year"] {
+    gap: clamp(10px, 1.5vh, 18px);
+  }
+  .slide.active[data-layout="lunar-new-year"] > .regional-newyear-heading,
+  .slide.active[data-layout="lunar-new-year"] > .lunar-layout {
+    width: var(--stage-w);
+    margin-inline: auto;
+  }
+  .slide.active[data-layout="lunar-new-year"] > .regional-newyear-heading {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+  .slide.active[data-layout="lunar-new-year"]
+    .regional-newyear-heading
+    .eyebrow {
+    margin: 0;
+  }
+  .slide.active[data-layout="lunar-new-year"] .regional-newyear-heading h2 {
+    white-space: normal;
+  }
+  .slide.active[data-layout="lunar-new-year"] .lunar-layout {
+    display: flex !important;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    margin-top: 0 !important;
+  }
+  .slide.active[data-layout="lunar-new-year"] .lunar-layout .region-preview {
+    width: 100% !important;
+    margin: 0;
+  }
+  .slide.active[data-layout="lunar-new-year"] .lunar-side {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+  }
+  .slide.active[data-layout="lunar-new-year"] .lunar-side .region-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  /* «Россия»: шапка над глобусом и по его левой границе, как на остальных слайдах. */
+  .slide.active[data-layout="russia"] > .map-layout {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: clamp(8px, 1.2vh, 14px);
+    width: var(--stage-w);
+    margin-inline: auto;
+  }
+  .slide.active[data-layout="russia"] .map-copy {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.65fr);
+    grid-template-areas:
+      "eyebrow detail"
+      "title detail";
+    align-items: center;
+    gap: 4px clamp(16px, 2.6vw, 40px);
+    width: 100%;
+    max-width: none;
+  }
+  .slide.active[data-layout="russia"] .map-copy .eyebrow {
+    grid-area: eyebrow;
+    margin: 0;
+  }
+  .slide.active[data-layout="russia"] .map-copy h2 {
+    grid-area: title;
+    margin: 0;
+    white-space: normal;
+  }
+  .slide.active[data-layout="russia"] .map-copy .subline {
+    grid-area: detail;
+    justify-self: end;
+    margin: 0;
+    text-align: right;
+  }
+  .slide.active[data-layout="russia"] .globe-panel {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+  }
+  .slide.active[data-layout="russia"] .globe-stage {
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 16 / 9;
+    margin: 0;
+  }
+
+  /* Финал: шапка по левой границе рисунка. */
+  .slide.active[data-layout="finale"] .finale-content {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: clamp(8px, 1.2vh, 14px);
+    width: var(--stage-w);
+    margin-inline: auto;
+  }
+  .slide.active[data-layout="finale"] .finale-copy {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: clamp(8px, 1.5vh, 14px);
+    width: 100%;
+  }
+  .slide.active[data-layout="finale"] .finale-copy h2 {
+    white-space: normal;
+  }
+  .slide.active[data-layout="finale"] .finale-copy .replay {
+    align-self: flex-start;
+    margin: 0;
+  }
+  .slide.active[data-layout="finale"] .final-image {
+    width: 100% !important;
+    margin: 0;
+  }
+}
+
+/* Короткие ландшафтные экраны: сцена сжимается, но шапка остаётся по границам рисунка. */
+@media (min-width: 601px) and (orientation: landscape) and (max-height: 650px) {
+  .slide.active {
+    --stage-w: min(100%, 72svh, 700px);
+  }
+  .slide.active > .layout,
+  .slide.active[data-layout="lunar-new-year"] > .lunar-layout,
+  .slide.active[data-layout="finale"] .finale-content {
+    gap: 6px;
+  }
+  .slide.active .layout .story-copy > h1,
+  .slide.active .layout .story-copy > h2,
+  .slide.active[data-layout="lunar-new-year"] .regional-newyear-heading h2,
+  .slide.active[data-layout="finale"] .finale-copy h2 {
+    font-size: clamp(20px, 2.4vw, 34px);
+    line-height: 1.05;
+  }
+  .slide.active[data-layout="tatarstan"] .tatarstan-heading h2 {
+    font-size: clamp(20px, 2.2vw, 30px);
+    line-height: 1.05;
+  }
+  .slide.active[data-layout="tatarstan"] .tatarstan-note {
+    font-size: clamp(13px, 1.1vw, 17px);
+    line-height: 1.25;
+  }
+  .slide.active .layout .story-copy {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  .slide.active .layout .story-copy > .eyebrow,
+  .slide.active .layout .story-copy > .subline {
+    margin: 0;
+    text-align: left;
+  }
+  .slide.active[data-layout="volga"] .story-copy > h2 {
+    font-size: clamp(20px, 2.2vw, 30px);
+    line-height: 1.05;
+  }
+  .slide.active[data-layout] .wow-visual > .fest-wow {
+    gap: 10px;
+    padding: 6px 12px;
+    font-size: clamp(13px, 1.05vw, 16px);
+    line-height: 1.2;
+  }
+  .slide.active[data-layout="volga"] .volga-region-labels > button {
+    min-height: 0;
+    padding: 5px 8px;
+    font-size: 13px;
+  }
+  .slide.active[data-layout="volga"] .volga-region-labels > button small {
+    font-size: 10px;
+  }
+  .slide.active[data-layout="lunar-new-year"] .regional-newyear-heading h2 {
+    font-size: clamp(18px, 2vw, 26px);
+  }
+  .slide.active[data-layout="lunar-new-year"] {
+    gap: 4px;
+  }
+  .slide.active[data-layout="lunar-new-year"] > .lunar-layout {
+    gap: 4px;
+  }
+  .slide.active[data-layout="finale"] .finale-copy h2 {
+    font-size: clamp(17px, 1.5vw, 21px);
+  }
+  .slide.active[data-layout="finale"] .finale-copy .replay {
+    min-height: 0;
+    padding: 4px 10px;
+    font-size: 12px;
+  }
+  .slide.active[data-layout="lunar-new-year"] .lunar-side .region-button {
+    min-height: 0;
+    padding: 4px 8px;
+    font-size: 12px;
+  }
+  .slide.active[data-layout="lunar-new-year"] .lunar-side .region-button span {
+    font-size: 10px;
+  }
+}
+@media (min-width: 601px) and (orientation: landscape) and (max-height: 520px) {
+  .slide.active {
+    --stage-w: min(100%, 50svh, 520px);
+  }
+  .slide.active > .layout,
+  .slide.active[data-layout="volga"],
+  .slide.active[data-layout="tatarstan"] .tatarstan-content,
+  .slide.active[data-layout="lunar-new-year"] > .lunar-layout,
+  .slide.active[data-layout="lunar-new-year"] > .regional-newyear-heading,
+  .slide.active[data-layout="finale"] .finale-content {
+    gap: 6px;
+  }
+  .slide.active[data-layout] .wow-visual > .fest-wow {
+    gap: 5px;
+    padding: 2px 7px;
+    font-size: 9.5px;
+    line-height: 1.12;
+  }
+  .slide.active[data-layout] .fest-wow-tag {
+    padding: 2px 4px;
+    font-size: 7px;
+    letter-spacing: 0.1em;
+  }
+  .slide.active[data-layout="finale"] .finale-copy h2 {
+    font-size: 15px;
+    line-height: 1.06;
+  }
+  .slide.active .layout .story-copy,
+  .slide.active[data-layout="finale"] .finale-copy {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+  .slide.active .layout .story-copy > .eyebrow,
+  .slide.active .layout .story-copy > .subline {
+    margin: 0;
+    text-align: left;
+  }
+  .slide.active .layout .story-copy > h1,
+  .slide.active .layout .story-copy > h2,
+  .slide.active[data-layout="tatarstan"] .tatarstan-heading h2,
+  .slide.active[data-layout="lunar-new-year"] .regional-newyear-heading h2 {
+    font-size: 15px;
+    line-height: 1.06;
+  }
+  .slide.active[data-layout="volga"] .volga-region-labels > button,
+  .slide.active[data-layout="lunar-new-year"] .lunar-side .region-button {
+    min-height: 0;
+    padding: 3px 6px;
+    font-size: 10px;
+    line-height: 1.15;
+  }
+  .slide.active[data-layout="volga"] > .volga-region-labels {
+    gap: 4px;
+  }
+  .slide.active[data-layout="volga"] {
+    gap: 2px;
+  }
+  .slide.active[data-layout="tatarstan"] .tatarstan-content {
+    gap: 3px;
+  }
+  .slide.active[data-layout="tatarstan"] .tatarstan-note {
+    font-size: 12px;
+    line-height: 1.2;
+  }
+  .slide.active[data-layout="volga"] .volga-region-labels > button small,
+  .slide.active[data-layout="lunar-new-year"] .lunar-side .region-button span {
+    font-size: 9px;
+  }
+  .slide.active[data-layout="finale"] .finale-copy .replay {
+    min-height: 28px;
+    padding: 4px 10px;
+    font-size: 11px;
+  }
+}
