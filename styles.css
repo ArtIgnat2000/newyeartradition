@@ -5706,3 +5706,478 @@ body.theatre main {
     font-size: 11px;
   }
 }
+
+/* v1.1.0 · Интерактивная карта путешествия — нелинейная навигация по слайдам. */
+.mindmap-slide {
+  --mind-accent-gold: #e3b96f;
+  --mind-accent-teal: #74d3c6;
+  --mind-accent-copper: #e0916d;
+  --mind-accent-silver: #d3dceb;
+  --mind-line: rgba(226, 186, 118, 0.5);
+}
+.slide.active > .mindmap {
+  display: flex;
+  width: min(100%, 1180px);
+  margin-inline: auto;
+  flex-direction: column;
+  gap: clamp(12px, 2vh, 22px);
+}
+.mindmap-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-start;
+}
+.mindmap-head .eyebrow {
+  margin: 0;
+}
+.mindmap-head h2 {
+  margin: 0;
+  font-size: clamp(22px, 2.6vw, 40px);
+  line-height: 1.06;
+}
+.mindmap-hint {
+  margin: 2px 0 0;
+  color: rgba(244, 236, 220, 0.66);
+  font-size: clamp(12px, 1.05vw, 14px);
+  letter-spacing: 0.01em;
+}
+.mindmap-board {
+  position: relative;
+  padding: clamp(14px, 2.2vh, 26px) clamp(16px, 2vw, 30px);
+  border: 1px solid rgba(226, 186, 118, 0.22);
+  border-radius: 22px;
+  background:
+    radial-gradient(
+      120% 140% at 8% 0%,
+      rgba(226, 186, 118, 0.12),
+      transparent 55%
+    ),
+    radial-gradient(
+      90% 120% at 100% 100%,
+      rgba(116, 211, 198, 0.1),
+      transparent 60%
+    ),
+    linear-gradient(155deg, rgba(16, 33, 50, 0.92), rgba(9, 20, 32, 0.92));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 24px 60px rgba(0, 0, 0, 0.38);
+  isolation: isolate;
+}
+.mindmap-board::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background-image:
+    radial-gradient(
+      circle at 12% 22%,
+      rgba(255, 255, 255, 0.5) 0 1px,
+      transparent 1.5px
+    ),
+    radial-gradient(
+      circle at 68% 12%,
+      rgba(255, 255, 255, 0.35) 0 1px,
+      transparent 1.5px
+    ),
+    radial-gradient(
+      circle at 84% 62%,
+      rgba(255, 255, 255, 0.4) 0 1px,
+      transparent 1.5px
+    ),
+    radial-gradient(
+      circle at 32% 82%,
+      rgba(255, 255, 255, 0.32) 0 1px,
+      transparent 1.5px
+    ),
+    radial-gradient(
+      circle at 52% 46%,
+      rgba(255, 255, 255, 0.22) 0 1px,
+      transparent 1.5px
+    );
+  background-size: 220px 180px;
+  content: "";
+  opacity: 0.7;
+  pointer-events: none;
+}
+.mindmap-links {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: visible;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.mindmap-links path {
+  fill: none;
+  stroke-linecap: round;
+}
+.mind-link-glow {
+  stroke: var(--mind-line);
+  stroke-width: 7;
+  opacity: 0.16;
+  filter: blur(3px);
+  transition: opacity 0.25s ease;
+}
+.mind-link {
+  stroke: var(--mind-line);
+  stroke-width: 1.5;
+  transition:
+    stroke 0.25s ease,
+    stroke-width 0.25s ease,
+    opacity 0.25s ease;
+}
+.mindmap-links path.is-hot {
+  stroke: #f2cd8a;
+}
+.mindmap-links .mind-link.is-hot {
+  stroke-width: 2.6;
+}
+.mindmap-links .mind-link-glow.is-hot {
+  opacity: 0.42;
+}
+.mindmap-links path.is-faded {
+  opacity: 0.12;
+}
+.mindmap-tree {
+  display: grid;
+  grid-template-columns: minmax(196px, 252px) minmax(0, 1fr);
+  gap: clamp(22px, 3.2vw, 54px);
+  align-items: center;
+}
+.mindmap-branches {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(10px, 1.7vh, 20px);
+}
+.mind-branch {
+  display: grid;
+  grid-template-columns: minmax(142px, 196px) minmax(0, 1fr);
+  gap: clamp(12px, 1.6vw, 22px);
+  align-items: center;
+  --mind-accent: var(--mind-accent-gold);
+}
+.mind-branch--teal {
+  --mind-accent: var(--mind-accent-teal);
+}
+.mind-branch--copper {
+  --mind-accent: var(--mind-accent-copper);
+}
+.mind-branch--silver {
+  --mind-accent: var(--mind-accent-silver);
+}
+.mind-leaves {
+  display: grid;
+  min-width: 0;
+  /* Первая колонка фиксированной ширины — вторая начинается на одной линии. */
+  grid-template-columns: minmax(0, 200px) minmax(0, max-content);
+  gap: 9px 11px;
+  justify-content: start;
+}
+.mind-node {
+  z-index: 1;
+  display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  background: linear-gradient(
+    160deg,
+    rgba(255, 255, 255, 0.08),
+    rgba(255, 255, 255, 0.015)
+  );
+  color: #f6efe2;
+  font: inherit;
+  position: relative;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform 0.18s ease,
+    border-color 0.18s ease,
+    box-shadow 0.18s ease,
+    background 0.18s ease,
+    color 0.18s ease;
+}
+.mind-node:hover,
+.mind-node:focus-visible {
+  border-color: color-mix(
+    in srgb,
+    var(--mind-accent, #e3b96f) 70%,
+    transparent
+  );
+  background: linear-gradient(
+    160deg,
+    rgba(255, 255, 255, 0.14),
+    rgba(255, 255, 255, 0.04)
+  );
+  box-shadow:
+    0 10px 26px rgba(0, 0, 0, 0.34),
+    0 0 0 1px color-mix(in srgb, var(--mind-accent, #e3b96f) 30%, transparent),
+    0 0 24px color-mix(in srgb, var(--mind-accent, #e3b96f) 22%, transparent);
+  outline: none;
+  transform: translateY(-1px);
+}
+.mind-node--root {
+  flex-direction: column;
+  gap: 2px;
+  align-items: flex-start;
+  padding: clamp(12px, 1.6vh, 18px) clamp(14px, 1.3vw, 18px);
+  border-radius: 18px;
+  border-color: rgba(227, 185, 111, 0.5);
+  background:
+    radial-gradient(
+      120% 120% at 0% 0%,
+      rgba(227, 185, 111, 0.3),
+      transparent 60%
+    ),
+    linear-gradient(
+      160deg,
+      rgba(255, 255, 255, 0.12),
+      rgba(255, 255, 255, 0.02)
+    );
+  box-shadow:
+    0 18px 40px rgba(0, 0, 0, 0.36),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 0 32px rgba(227, 185, 111, 0.16);
+  --mind-accent: var(--mind-accent-gold);
+}
+.mind-node--root .mind-node-title {
+  font-size: clamp(14px, 1.35vw, 18px);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+.mind-node--branch {
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-left: 3px solid var(--mind-accent);
+  font-size: clamp(12.5px, 1.05vw, 15px);
+  font-weight: 600;
+}
+.mind-node--leaf {
+  padding: 9px 13px;
+  border-radius: 999px;
+  font-size: clamp(11.5px, 0.98vw, 13.5px);
+  white-space: nowrap;
+}
+.mind-node--leaf .mind-node-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.mind-node-kicker {
+  color: rgba(227, 185, 111, 0.86);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.mind-node-note {
+  flex: 0 0 auto;
+  padding: 2px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(244, 236, 220, 0.62);
+  font-size: 10px;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+.mind-node--branch .mind-node-note {
+  color: color-mix(in srgb, var(--mind-accent) 78%, #ffffff);
+  background: color-mix(in srgb, var(--mind-accent) 14%, transparent);
+  border-color: color-mix(in srgb, var(--mind-accent) 26%, transparent);
+}
+.mind-node-index {
+  display: inline-grid;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--mind-accent, #e3b96f) 22%, transparent);
+  color: color-mix(in srgb, var(--mind-accent, #e3b96f) 92%, #ffffff);
+  font-size: 10px;
+  font-weight: 700;
+}
+.mind-node-title {
+  line-height: 1.2;
+}
+
+/* Появление: узлы всплывают, связи прорисовываются. */
+.slide.active .mind-node {
+  animation: mind-node-in 0.5s cubic-bezier(0.22, 0.7, 0.3, 1) both;
+  animation-delay: calc(var(--mind-delay, 0) * 42ms);
+}
+.slide.active .mindmap-links path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: mind-draw 0.9s ease forwards;
+  animation-delay: calc(var(--mind-delay, 0) * 42ms + 120ms);
+}
+@keyframes mind-node-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes mind-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .slide.active .mind-node,
+  .slide.active .mindmap-links path {
+    animation: none;
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+}
+@media (max-width: 900px) {
+  .mindmap {
+    gap: 8px;
+  }
+  .mindmap-head h2 {
+    font-size: clamp(19px, 5vw, 30px);
+  }
+  .mindmap-hint {
+    display: none;
+  }
+  .mindmap-board {
+    padding: 8px 10px;
+    border-radius: 14px;
+  }
+  .mindmap-branches {
+    gap: 5px;
+  }
+  .mind-node {
+    gap: 6px;
+    padding: 6px 9px;
+    font-size: 11px;
+  }
+  .mind-node--root {
+    padding: 7px 10px;
+  }
+  .mind-node--root .mind-node-title {
+    font-size: 14px;
+  }
+  .mind-node--leaf {
+    padding: 4px 7px;
+    font-size: 10px;
+    white-space: normal;
+  }
+  .mind-node-note {
+    display: none;
+  }
+  .mind-leaves {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 6px;
+  }
+  .mind-branch {
+    gap: 5px;
+    padding-left: 8px;
+  }
+  .mindmap-tree {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 7px;
+  }
+  .mind-node--root {
+    align-items: center;
+    text-align: center;
+  }
+  .mind-branch {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    padding-left: 10px;
+    border-left: 2px solid
+      color-mix(in srgb, var(--mind-accent) 45%, transparent);
+  }
+  .mind-node--branch {
+    border-left: 0;
+    padding: 6px 2px;
+    background: none;
+    box-shadow: none;
+    flex-direction: row;
+    gap: 8px;
+  }
+  .mind-node--leaf {
+    white-space: normal;
+  }
+  .mind-leaves {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* На узких экранах дерево читается отступами: связи отключены. */
+  .mindmap-links {
+    display: none;
+  }
+}
+@media (min-width: 601px) and (orientation: landscape) and (max-height: 650px) {
+  .mindmap {
+    gap: 4px;
+  }
+  .mindmap-head .eyebrow,
+  .mindmap-hint {
+    display: none;
+  }
+  .mindmap-head h2 {
+    font-size: clamp(16px, 1.9vw, 22px);
+  }
+  .mindmap-board {
+    padding: 5px 9px;
+    border-radius: 12px;
+  }
+  .mindmap-tree {
+    grid-template-columns: minmax(130px, 168px) minmax(0, 1fr);
+    gap: 12px;
+  }
+  .mindmap-branches {
+    gap: 4px;
+  }
+  .mind-branch {
+    grid-template-columns: minmax(104px, 132px) minmax(0, 1fr);
+    gap: 8px;
+    padding-left: 0;
+    border-left: 0;
+  }
+  .mind-node {
+    gap: 5px;
+    padding: 3px 6px;
+    font-size: 9.5px;
+  }
+  .mind-node--root {
+    align-items: flex-start;
+    padding: 6px 8px;
+    text-align: left;
+  }
+  .mind-node--branch {
+    padding: 4px 7px;
+    border-left: 3px solid var(--mind-accent);
+    background:
+      linear-gradient(
+        160deg,
+        rgba(255, 255, 255, 0.07),
+        rgba(255, 255, 255, 0.015)
+      ),
+      linear-gradient(160deg, #1a2c3d, #101e2b);
+  }
+  .mind-node--leaf {
+    padding: 2px 6px;
+    font-size: 9px;
+  }
+  .mind-node-note {
+    display: none;
+  }
+  .mind-leaves {
+    grid-template-columns: repeat(2, minmax(0, max-content));
+    gap: 3px 5px;
+  }
+}

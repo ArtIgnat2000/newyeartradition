@@ -224,8 +224,8 @@ def main() -> int:
             )
 
     slide_count = len(audits["quest.html"].slide_titles)
-    if slide_count != 13:
-        errors.append(f"expected 13 slides, found {slide_count}")
+    if slide_count != 14:
+        errors.append(f"expected 14 slides, found {slide_count}")
 
     if errors:
         print("\n".join(f"ERROR: {error}" for error in errors))
