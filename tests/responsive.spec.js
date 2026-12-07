@@ -377,6 +377,165 @@ test("the city gallery fits as landscape tiles on tablet screens", async ({
   expect(galleryLayout.noHorizontalOverflow).toBe(true);
 });
 
+test("short landscape slides clear the toolbar and keep the Tatarstan title on one line", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "tablet-landscape");
+  await page.setViewportSize({ width: 801, height: 424 });
+  await page.goto("/");
+
+  for (let slideIndex = 0; slideIndex < 13; slideIndex += 1) {
+    if (slideIndex > 0)
+      await page.locator(".progress-seg").nth(slideIndex).click();
+    await page.waitForTimeout(380);
+
+    const layout = await page.evaluate(() => {
+      const slide = document.querySelector(".slide.active");
+      const toolbarTop = document
+        .querySelector(".toolbar")
+        .getBoundingClientRect().top;
+      const flowContent = [slide, ...slide.querySelectorAll("*")].filter(
+        (element) => {
+          const style = getComputedStyle(element);
+          return (
+            style.display !== "none" &&
+            style.visibility !== "hidden" &&
+            style.position !== "absolute" &&
+            style.position !== "fixed"
+          );
+        },
+      );
+      const contentBottom = Math.max(
+        ...flowContent.map((element) => element.getBoundingClientRect().bottom),
+      );
+      const tatarstanTitle = slide.matches('[data-layout="tatarstan"]')
+        ? slide.querySelector("h2")
+        : null;
+      let tatarstanTitleLines = 0;
+      if (tatarstanTitle) {
+        const range = document.createRange();
+        range.selectNodeContents(tatarstanTitle);
+        tatarstanTitleLines = range.getClientRects().length;
+      }
+      const gallery = slide.querySelector(".city-preview-grid");
+      return {
+        contentBottom,
+        toolbarTop,
+        tatarstanTitleLines,
+        galleryColumns: gallery
+          ? getComputedStyle(gallery).gridTemplateColumns.split(" ").length
+          : null,
+        galleryCards: gallery?.querySelectorAll(".city-preview").length ?? 0,
+        noHorizontalOverflow:
+          document.documentElement.scrollWidth <= window.innerWidth,
+      };
+    });
+
+    expect(layout.contentBottom, `slide ${slideIndex + 1}`).toBeLessThanOrEqual(
+      layout.toolbarTop,
+    );
+    expect(layout.noHorizontalOverflow, `slide ${slideIndex + 1}`).toBe(true);
+    if (slideIndex === 7) expect(layout.tatarstanTitleLines).toBe(1);
+    if (slideIndex === 11) {
+      expect(layout.galleryColumns).toBe(6);
+      expect(layout.galleryCards).toBe(6);
+    }
+  }
+});
+
+test("full-width short landscape keeps every slide above the toolbar", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop");
+  await page.setViewportSize({ width: 1602, height: 600 });
+  await page.goto("/");
+
+  for (let slideIndex = 0; slideIndex < 13; slideIndex += 1) {
+    if (slideIndex > 0)
+      await page.locator(".progress-seg").nth(slideIndex).click();
+    await page.waitForTimeout(380);
+
+    const layout = await page.evaluate(() => {
+      const slide = document.querySelector(".slide.active");
+      const toolbarTop = document
+        .querySelector(".toolbar")
+        .getBoundingClientRect().top;
+      const flowContent = [slide, ...slide.querySelectorAll("*")].filter(
+        (element) => {
+          const style = getComputedStyle(element);
+          return (
+            style.display !== "none" &&
+            style.visibility !== "hidden" &&
+            style.position !== "absolute" &&
+            style.position !== "fixed"
+          );
+        },
+      );
+      return {
+        contentBottom: Math.max(
+          ...flowContent.map(
+            (element) => element.getBoundingClientRect().bottom,
+          ),
+        ),
+        toolbarTop,
+        noHorizontalOverflow:
+          document.documentElement.scrollWidth <= window.innerWidth,
+      };
+    });
+
+    expect(layout.contentBottom, `slide ${slideIndex + 1}`).toBeLessThanOrEqual(
+      layout.toolbarTop,
+    );
+    expect(layout.noHorizontalOverflow, `slide ${slideIndex + 1}`).toBe(true);
+  }
+});
+
+test("wide city gallery fits above the fixed toolbar", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop");
+
+  for (const viewport of [
+    { width: 1602, height: 848, columns: 3, aspectRatio: "2.15 / 1" },
+    { width: 1280, height: 720, columns: 3, aspectRatio: "2.15 / 1" },
+    { width: 1602, height: 600, columns: 6, aspectRatio: "16 / 9" },
+    { width: 1024, height: 600, columns: 6, aspectRatio: "16 / 9" },
+  ]) {
+    await page.setViewportSize({
+      width: viewport.width,
+      height: viewport.height,
+    });
+    await page.goto("/");
+    await page.locator(".progress-seg").nth(11).click();
+    await page.waitForTimeout(380);
+
+    const layout = await page.evaluate(() => {
+      const slide = document.querySelector(
+        '.slide.active[data-layout="winter-cities"]',
+      );
+      const gallery = slide.querySelector(".city-preview-grid");
+      const toolbarTop = document
+        .querySelector(".toolbar")
+        .getBoundingClientRect().top;
+      return {
+        galleryBottom: gallery.getBoundingClientRect().bottom,
+        toolbarTop,
+        columns:
+          getComputedStyle(gallery).gridTemplateColumns.split(" ").length,
+        imageAspectRatio: getComputedStyle(gallery.querySelector("img"))
+          .aspectRatio,
+        noHorizontalOverflow:
+          document.documentElement.scrollWidth <= window.innerWidth,
+      };
+    });
+
+    expect(layout.columns).toBe(viewport.columns);
+    expect(layout.imageAspectRatio).toBe(viewport.aspectRatio);
+    expect(layout.galleryBottom).toBeLessThanOrEqual(layout.toolbarTop);
+    expect(layout.noHorizontalOverflow).toBe(true);
+  }
+});
+
 test("non-cover artwork uses deferred image decoding", async ({ page }) => {
   await page.goto("/");
   const lazyImages = await page
