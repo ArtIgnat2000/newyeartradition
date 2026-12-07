@@ -245,7 +245,7 @@ test("iPad landscape keeps navigation and narration reachable without clipping",
   await expect(page.locator("#counter")).toHaveText("11 / 13");
 });
 
-test("the Russia globe and narration sit above the slide controls on tablets", async ({
+test("the Russia globe sits close to its compact heading and clears tablet controls", async ({
   page,
 }, testInfo) => {
   test.skip(!testInfo.project.name.startsWith("tablet"));
@@ -253,34 +253,90 @@ test("the Russia globe and narration sit above the slide controls on tablets", a
   await page
     .getByRole("button", { name: "Перейти к слайду 2: Россия" })
     .click();
-  await expect(
-    page.locator('.slide.active[data-layout="russia"]'),
-  ).toBeVisible();
+  const slide = page.locator('.slide.active[data-layout="russia"]');
+  await expect(slide).toBeVisible();
+  await expect(slide.locator(".globe-hint")).toHaveCount(0);
+  await expect(slide.locator(".globe-panel .globe-credit")).toHaveCount(0);
+  await page.waitForTimeout(200);
 
-  const docking = await page.evaluate(() => {
-    const globe = document.querySelector(
-      '.slide.active[data-layout="russia"] .globe-panel',
-    );
+  const layout = await page.evaluate(() => {
+    const slide = document.querySelector('.slide.active[data-layout="russia"]');
+    const copyRect = slide.querySelector(".map-copy").getBoundingClientRect();
+    const stage = slide.querySelector(".globe-stage");
+    const stageRect = stage.getBoundingClientRect();
+    const labels = [
+      ...slide.querySelectorAll(".globe-city-label:not([hidden])"),
+    ];
+    let labelOverlapCount = 0;
+    for (let first = 0; first < labels.length; first += 1) {
+      const firstRect = labels[first].getBoundingClientRect();
+      for (let second = first + 1; second < labels.length; second += 1) {
+        const secondRect = labels[second].getBoundingClientRect();
+        if (
+          firstRect.left < secondRect.right - 1 &&
+          firstRect.right > secondRect.left + 1 &&
+          firstRect.top < secondRect.bottom - 1 &&
+          firstRect.bottom > secondRect.top + 1
+        ) {
+          labelOverlapCount += 1;
+        }
+      }
+    }
+    const labelsInsideStage = labels.every((label) => {
+      const rect = label.getBoundingClientRect();
+      return (
+        rect.left >= stageRect.left &&
+        rect.top >= stageRect.top &&
+        rect.right <= stageRect.right &&
+        rect.bottom <= stageRect.bottom
+      );
+    });
     const toolbar = document.querySelector(".toolbar");
     const voice = document.getElementById("voiceControl");
-    const globeRect = globe.getBoundingClientRect();
     const toolbarRect = toolbar.getBoundingClientRect();
     const voiceRect = voice.getBoundingClientRect();
+    const main = document.querySelector("main");
+    const sideBySide =
+      getComputedStyle(slide.querySelector(".map-layout")).display === "grid";
     return {
-      globeToToolbar: toolbarRect.top - globeRect.bottom,
-      globeAboveToolbar: globeRect.bottom <= toolbarRect.top,
+      sideBySide,
+      headingToGlobe: sideBySide
+        ? stageRect.left - copyRect.right
+        : stageRect.top - copyRect.bottom,
+      labelCount: labels.length,
+      labelOverlapCount,
+      labelsInsideStage,
+      globeHeight: stageRect.height,
+      globeAboveToolbar: stageRect.bottom <= toolbarRect.top,
+      globeToToolbar: toolbarRect.top - stageRect.bottom,
+      viewportHeight: window.innerHeight,
       voiceInsideToolbar:
         voiceRect.top >= toolbarRect.top &&
         voiceRect.bottom <= toolbarRect.bottom,
       toolbarAtScreenBottom:
         Math.abs(toolbarRect.bottom - window.innerHeight) < 1,
+      noVerticalOverflow: main.scrollHeight <= main.clientHeight + 1,
+      noHorizontalOverflow:
+        document.documentElement.scrollWidth <= window.innerWidth,
     };
   });
-  expect(docking.globeAboveToolbar).toBe(true);
-  expect(docking.globeToToolbar).toBeLessThanOrEqual(28);
-  expect(docking.globeToToolbar).toBeGreaterThanOrEqual(0);
-  expect(docking.voiceInsideToolbar).toBe(true);
-  expect(docking.toolbarAtScreenBottom).toBe(true);
+  expect(layout.sideBySide).toBe(testInfo.project.name === "tablet-landscape");
+  expect(layout.headingToGlobe).toBeGreaterThanOrEqual(0);
+  expect(layout.headingToGlobe).toBeLessThanOrEqual(40);
+  if (layout.labelCount > 0) {
+    expect(layout.labelCount).toBeGreaterThanOrEqual(4);
+    expect(layout.labelOverlapCount).toBe(0);
+    expect(layout.labelsInsideStage).toBe(true);
+  }
+  expect(layout.globeHeight).toBeGreaterThanOrEqual(250);
+  expect(layout.globeHeight).toBeLessThanOrEqual(400);
+  expect(layout.globeAboveToolbar).toBe(true);
+  expect(layout.globeToToolbar).toBeLessThan(layout.viewportHeight * 0.25);
+  expect(layout.globeToToolbar).toBeGreaterThanOrEqual(0);
+  expect(layout.voiceInsideToolbar).toBe(true);
+  expect(layout.toolbarAtScreenBottom).toBe(true);
+  expect(layout.noVerticalOverflow).toBe(true);
+  expect(layout.noHorizontalOverflow).toBe(true);
 });
 
 test("the city gallery fits as landscape tiles on tablet screens", async ({

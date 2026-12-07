@@ -10,10 +10,127 @@ test("the cover removes the tagline and credits the author and school", async ({
     "Проект Виктора Игнатьева",
   );
   await expect(cover.locator(".project-credit")).toContainText("4Б · НААШ 186");
-  await expect(
-    cover.getByRole("img", { name: "Круглый логотип НААШ 186" }),
-  ).toBeVisible();
-  await expect(cover.locator(".naash-round-logo circle")).toHaveCount(3);
+  const schoolLogo = cover.getByRole("img", {
+    name: "Логотип школы НААШ 186",
+  });
+  await expect(schoolLogo).toBeVisible();
+  await expect(schoolLogo).toHaveAttribute("src", "images/naash-logo.png");
+});
+
+test("slide headings use a concise hierarchy without repeated taglines", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const expectedHeadings = [
+    {
+      layout: "cover",
+      eyebrow: "Новогодние традиции народов России",
+      title: "Волшебное путешествие",
+      sublines: [],
+    },
+    {
+      layout: "russia",
+      eyebrow: "11 часовых поясов",
+      title: "Россия",
+      sublines: ["От Калининграда до Камчатки"],
+    },
+    {
+      layout: "common-new-year",
+      eyebrow: "Праздник 1 января",
+      title: "Новый год",
+      sublines: ["Ёлка · бой курантов"],
+    },
+    {
+      layout: "yakutia-ysyakh",
+      eyebrow: "Якутия · народ саха",
+      title: "Ысыах",
+      sublines: [],
+    },
+    {
+      layout: "old-new-year",
+      eyebrow: "Календарная традиция",
+      title: "Старый Новый год",
+      sublines: ["Ночь с 13 на 14 января"],
+    },
+    {
+      layout: "buryatia-sagaalgan",
+      eyebrow: "Бурятия",
+      title: "Сагаалган",
+      sublines: ["Праздник Белого месяца"],
+    },
+    {
+      layout: "buryatia-sagaan-ubgen",
+      eyebrow: "Бурятия",
+      title: "Сагаан Убгэн",
+      sublines: ["Белый Старец"],
+    },
+    {
+      layout: "tatarstan",
+      eyebrow: "Татарстан",
+      title: "Кыш Бабай и Кар Кызы",
+      sublines: [],
+    },
+    {
+      layout: "udmurtia-tol-babai",
+      eyebrow: "Удмуртия",
+      title: "Тол Бабай",
+      sublines: ["Добрый зимний дед"],
+    },
+    {
+      layout: "volga",
+      eyebrow: "Три региона · три обычая",
+      title: "Праздники Поволжья",
+      sublines: [],
+    },
+    {
+      layout: "lunar-new-year",
+      eyebrow: "Четыре региона",
+      title: "Новый год по лунному календарю",
+      sublines: [],
+    },
+    {
+      layout: "winter-cities",
+      eyebrow: "Шесть зимних зарисовок",
+      title: "Города России",
+      sublines: [],
+    },
+    {
+      layout: "finale",
+      eyebrow: "Главная мысль",
+      title: "Много традиций. Один Новый год.",
+      sublines: [],
+    },
+  ];
+
+  for (const expected of expectedHeadings) {
+    const slide = page.locator(`.slide[data-layout="${expected.layout}"]`);
+    await expect(slide.locator(".eyebrow")).toHaveText(expected.eyebrow);
+    const titleText = await slide
+      .locator("h1, h2")
+      .first()
+      .evaluate((title) =>
+        title.innerHTML
+          .replace(/<br\s*\/?\s*>/gi, " ")
+          .replace(/<[^>]*>/g, "")
+          .replace(/\s+/g, " ")
+          .trim(),
+      );
+    expect(titleText).toBe(expected.title);
+    await expect(slide.locator(".subline")).toHaveCount(
+      expected.sublines.length,
+    );
+    for (const [index, subline] of expected.sublines.entries()) {
+      await expect(slide.locator(".subline").nth(index)).toHaveText(subline);
+    }
+
+    const distinctLines = [
+      expected.eyebrow,
+      expected.title,
+      ...expected.sublines,
+    ];
+    expect(new Set(distinctLines).size).toBe(distinctLines.length);
+    expect(expected.sublines.length).toBeLessThanOrEqual(1);
+  }
 });
 
 test("the release number is visible and uses a valid semantic version", async ({
