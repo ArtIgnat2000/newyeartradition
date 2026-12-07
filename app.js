@@ -1,4 +1,4 @@
-import { cityFrames, mapLocations } from "./deck-data.js?v=1.0.6";
+import { cityFrames, mapLocations } from "./deck-data.js?v=1.0.8";
 
 const slides = [...document.querySelectorAll(".slide")],
   progress = document.getElementById("progress"),
@@ -31,7 +31,7 @@ function isGlobeVisible(name) {
 
 async function ensureGlobe(name) {
   try {
-    globeModulePromise ??= import("./globe.js?v=1.0.6").catch((error) => {
+    globeModulePromise ??= import("./globe.js?v=1.0.8").catch((error) => {
       globeModulePromise = null;
       throw error;
     });
@@ -230,7 +230,7 @@ function openRegionMap(key) {
   mapReturnFocus = document.activeElement;
   document.getElementById("regionMapTitle").textContent = place.label;
   document.getElementById("regionMapNote").textContent =
-    place.note + " · метка приблизительная";
+    "Метка приблизительная.";
   const link = document.getElementById("googleEarthLink");
   link.href = `https://earth.google.com/web/@${place.lat},${place.lon},1800000a,0d,35y,0h,0t,0r`;
   const modal = document.getElementById("regionMapModal");

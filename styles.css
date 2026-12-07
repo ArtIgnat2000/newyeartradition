@@ -5391,7 +5391,7 @@ body.theatre main {
       "copy"
       "visual"
       "regions";
-    align-content: start;
+    align-content: center;
     justify-items: stretch;
     gap: clamp(8px, 1.2vh, 14px);
     width: var(--stage-w);
@@ -5548,6 +5548,10 @@ body.theatre main {
   .slide.active {
     --stage-w: min(100%, 72svh, 700px);
   }
+  /* Переполнение: прижимаем к верху, иначе центрирование обрежет шапку. */
+  .slide.active[data-layout="volga"] {
+    align-content: start;
+  }
   .slide.active > .layout,
   .slide.active[data-layout="lunar-new-year"] > .lunar-layout,
   .slide.active[data-layout="finale"] .finale-content {
@@ -5626,6 +5630,9 @@ body.theatre main {
 @media (min-width: 601px) and (orientation: landscape) and (max-height: 520px) {
   .slide.active {
     --stage-w: min(100%, 50svh, 520px);
+  }
+  .slide.active[data-layout="volga"] {
+    align-content: start;
   }
   .slide.active > .layout,
   .slide.active[data-layout="volga"],
