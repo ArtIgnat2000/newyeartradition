@@ -1,16 +1,16 @@
 import { expect, test } from "@playwright/test";
 
-test("the cover removes the tagline and credits the author and school", async ({
+test("the top navigation credits the author and school while the cover focuses on its title", async ({
   page,
 }) => {
   await page.goto("/");
   const cover = page.locator('.slide.active[data-layout="cover"]');
+  const projectCredit = page.locator("header.top .project-credit");
   await expect(cover.locator(".subline")).toHaveCount(0);
-  await expect(cover.locator(".project-credit")).toContainText(
-    "Проект Виктора Игнатьева",
-  );
-  await expect(cover.locator(".project-credit")).toContainText("4Б · НААШ 186");
-  const schoolLogo = cover.getByRole("img", {
+  await expect(cover.locator(".project-credit")).toHaveCount(0);
+  await expect(projectCredit).toContainText("Проект Виктора Игнатьева");
+  await expect(projectCredit).toContainText("4Б · НААШ 186");
+  const schoolLogo = projectCredit.getByRole("img", {
     name: "Логотип школы НААШ 186",
   });
   await expect(schoolLogo).toBeVisible();

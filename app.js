@@ -1,7 +1,6 @@
 import { cityFrames, mapLocations } from "./deck-data.js";
 
 const slides = [...document.querySelectorAll(".slide")],
-  dots = document.getElementById("dots"),
   progress = document.getElementById("progress"),
   voiceControl = document.getElementById("voiceControl"),
   globeControl = document.getElementById("openGlobe");
@@ -156,10 +155,6 @@ function goTo(i) {
   if (target !== current) stopNarration();
   current = target;
   slides.forEach((s, n) => s.classList.toggle("active", n === current));
-  [...dots.children].forEach((d, n) => {
-    d.classList.toggle("active", n === current);
-    d.setAttribute("aria-current", n === current ? "step" : "false");
-  });
   updateNavigation();
   document.getElementById("deck").scrollTo({ top: 0, behavior: "smooth" });
   setGlobeActive("main", current === 1);
@@ -212,15 +207,6 @@ deck.addEventListener("pointercancel", () => (touchStart = null), {
   passive: true,
 });
 slides.forEach((slide, index) => {
-  const dot = document.createElement("button");
-  dot.type = "button";
-  dot.className = "dot" + (index === 0 ? " active" : "");
-  dot.title = slide.dataset.title;
-  dot.setAttribute("aria-label", `Слайд ${index + 1}: ${slide.dataset.title}`);
-  dot.setAttribute("aria-current", index === 0 ? "step" : "false");
-  dot.dataset.slideIndex = String(index);
-  dots.appendChild(dot);
-
   const segment = document.createElement("button");
   segment.type = "button";
   segment.className = "progress-seg";

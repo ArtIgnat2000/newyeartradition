@@ -1,37 +1,56 @@
 import { expect, test } from "@playwright/test";
 
-test("cover credit and round school logo fit above the fixed toolbar", async ({
+test("top navigation keeps project credits visible without duplicate dot navigation", async ({
   page,
 }) => {
   await page.goto("/");
-  const cover = page.locator('.slide.active[data-layout="cover"]');
-  await expect(cover.locator(".project-credit")).toBeVisible();
+  const credit = page.locator("header.top .project-credit");
+  await expect(credit).toContainText("Проект Виктора Игнатьева");
+  await expect(credit).toContainText("4Б · НААШ 186");
+  await expect(
+    credit.getByRole("img", { name: "Логотип школы НААШ 186" }),
+  ).toBeVisible();
+  await expect(page.locator("header.top .release-badge")).toBeVisible();
+  await expect(page.locator("header.top .dots")).toHaveCount(0);
+  await expect(page.locator("#progress .progress-seg")).toHaveCount(13);
 
   const layout = await page.evaluate(() => {
-    const cover = document.querySelector('.slide.active[data-layout="cover"]');
-    const heading = cover.querySelector("h1").getBoundingClientRect();
-    const credit = cover
-      .querySelector(".project-credit")
+    const header = document.querySelector(".top").getBoundingClientRect();
+    const brand = document.querySelector(".brand").getBoundingClientRect();
+    const credit = document
+      .querySelector(".top-meta .project-credit")
       .getBoundingClientRect();
-    const logo = cover
-      .querySelector(".naash-round-logo")
+    const logo = document
+      .querySelector(".top-meta .naash-round-logo")
       .getBoundingClientRect();
-    const toolbar = document.querySelector(".toolbar").getBoundingClientRect();
+    const release = document
+      .querySelector(".top-meta .release-badge")
+      .getBoundingClientRect();
+    const progress = document
+      .querySelector(".progress")
+      .getBoundingClientRect();
     return {
-      creditBelowTitle: credit.top >= heading.bottom,
-      creditAboveToolbar: credit.bottom <= toolbar.top,
+      creditInsideHeader:
+        credit.top >= header.top && credit.bottom <= header.bottom,
+      brandDoesNotOverlapCredit:
+        brand.bottom <= credit.top || brand.right <= credit.left,
       logoIsRound: Math.abs(logo.width - logo.height) < 1,
+      releaseInsideHeader:
+        release.top >= header.top && release.bottom <= header.bottom,
+      progressBelowHeader: progress.top >= header.bottom,
       noHorizontalOverflow:
         document.documentElement.scrollWidth <= window.innerWidth,
     };
   });
-  expect(layout.creditBelowTitle).toBe(true);
-  expect(layout.creditAboveToolbar).toBe(true);
+  expect(layout.creditInsideHeader).toBe(true);
+  expect(layout.brandDoesNotOverlapCredit).toBe(true);
   expect(layout.logoIsRound).toBe(true);
+  expect(layout.releaseInsideHeader).toBe(true);
+  expect(layout.progressBelowHeader).toBe(true);
   expect(layout.noHorizontalOverflow).toBe(true);
 });
 
-test("slide 10 keeps region controls below the image without horizontal overflow", async ({
+test("slide 10 keeps region controls reachable without horizontal overflow", async ({
   page,
 }) => {
   await page.goto("/");
@@ -52,17 +71,23 @@ test("slide 10 keeps region controls below the image without horizontal overflow
     const layout = slide.querySelector(":scope > .layout");
     const selectors = slide.querySelector(":scope > .volga-region-labels");
     const image = slide.querySelector(".volga-visual");
+    const imageRect = image.getBoundingClientRect();
+    const selectorRect = selectors.getBoundingClientRect();
+    const stackedLandscape = matchMedia(
+      "(min-width: 601px) and (orientation: landscape)",
+    ).matches;
     return {
       controlsFollowLayout: layout.nextElementSibling === selectors,
-      controlsAfterImage:
-        image.getBoundingClientRect().bottom <=
-        selectors.getBoundingClientRect().top,
+      controlsBeforeImage: selectorRect.bottom <= imageRect.top,
+      controlsAfterImage: imageRect.bottom <= selectorRect.top,
+      stackedLandscape,
       noHorizontalOverflow:
         document.documentElement.scrollWidth <= window.innerWidth,
     };
   });
   expect(layoutOrder.controlsFollowLayout).toBe(true);
-  expect(layoutOrder.controlsAfterImage).toBe(true);
+  expect(layoutOrder.controlsBeforeImage).toBe(layoutOrder.stackedLandscape);
+  expect(layoutOrder.controlsAfterImage).toBe(!layoutOrder.stackedLandscape);
   expect(layoutOrder.noHorizontalOverflow).toBe(true);
 
   await page.locator(".volga-region-choice").nth(1).click();
@@ -113,6 +138,76 @@ test("Old New Year artwork has a separate WOW footer and a compact heading", asy
   expect(imageLayout.headingFontSize).toBeLessThanOrEqual(42);
   expect(imageLayout.noHorizontalOverflow).toBe(true);
   expect(imageLayout.footerAboveToolbar).toBe(true);
+});
+
+test("landscape story slides stack the heading above prominent artwork", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop");
+  await page.goto("/");
+
+  for (const slideIndex of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12]) {
+    if (slideIndex > 0)
+      await page.locator(".progress-seg").nth(slideIndex).click();
+    await page.waitForTimeout(380);
+
+    const layout = await page.evaluate(() => {
+      const slide = document.querySelector(".slide.active");
+      const copy = slide.querySelector(
+        ".story-copy, .map-copy, .tatarstan-heading, .regional-newyear-heading, .finale-copy",
+      );
+      const artwork = slide.querySelector(
+        ".visual, .tatarstan-stage, .globe-panel, .region-preview, .final-image",
+      );
+      const image = artwork.querySelector("img");
+      const imageRect = image?.getBoundingClientRect();
+      const copyRect = copy.getBoundingClientRect();
+      const artworkRect = artwork.getBoundingClientRect();
+      const callout = artwork.querySelector(".fest-wow");
+      const calloutRect = callout?.getBoundingClientRect();
+      const controls = slide.querySelector(".volga-region-labels");
+      const controlsRect = controls?.getBoundingClientRect();
+      const toolbarTop = document
+        .querySelector(".toolbar")
+        .getBoundingClientRect().top;
+      const flowContent = [slide, ...slide.querySelectorAll("*")].filter(
+        (element) => {
+          const style = getComputedStyle(element);
+          return (
+            style.display !== "none" &&
+            style.visibility !== "hidden" &&
+            !["absolute", "fixed"].includes(style.position)
+          );
+        },
+      );
+      return {
+        layout: slide.dataset.layout,
+        copyAboveArtwork: copyRect.bottom <= artworkRect.top,
+        controlsAboveArtwork:
+          !controls || controlsRect.bottom <= artworkRect.top,
+        artworkWidth: artworkRect.width,
+        imageBelowToolbar: imageRect ? imageRect.bottom <= toolbarTop : true,
+        calloutBelowImage:
+          !calloutRect || !imageRect || calloutRect.top >= imageRect.bottom,
+        contentAboveToolbar:
+          Math.max(
+            ...flowContent.map(
+              (element) => element.getBoundingClientRect().bottom,
+            ),
+          ) <= toolbarTop,
+        noHorizontalOverflow:
+          document.documentElement.scrollWidth <= window.innerWidth,
+      };
+    });
+
+    expect(layout.copyAboveArtwork, layout.layout).toBe(true);
+    expect(layout.controlsAboveArtwork, layout.layout).toBe(true);
+    expect(layout.artworkWidth, layout.layout).toBeGreaterThanOrEqual(648);
+    expect(layout.imageBelowToolbar, layout.layout).toBe(true);
+    expect(layout.calloutBelowImage, layout.layout).toBe(true);
+    expect(layout.contentAboveToolbar, layout.layout).toBe(true);
+    expect(layout.noHorizontalOverflow, layout.layout).toBe(true);
+  }
 });
 
 test("illustration WOW footers stay clear of the bottom toolbar on tablets", async ({
@@ -173,7 +268,7 @@ test("lunar-new-year WOW footer follows the selected region", async ({
   expect(position).toBe(true);
 });
 
-test("iPad landscape keeps navigation and narration reachable without clipping", async ({
+test("iPad landscape stacks region controls above the artwork and keeps navigation reachable", async ({
   page,
 }, testInfo) => {
   test.skip(testInfo.project.name !== "tablet-landscape");
@@ -189,7 +284,7 @@ test("iPad landscape keeps navigation and narration reachable without clipping",
     '.slide.active[data-layout="volga"] > .layout',
   );
   const voice = page.getByRole("button", { name: /Прослушать озвучку/ });
-  await expect(slideLayout).toHaveCSS("display", "grid");
+  await expect(slideLayout).toHaveCSS("display", "contents");
   await expect(voice).toBeVisible();
 
   const tabletLayout = await page.evaluate(() => {
@@ -200,13 +295,19 @@ test("iPad landscape keeps navigation and narration reachable without clipping",
       '.slide.active[data-layout="volga"] .volga-visual',
     );
     const voiceButton = document.getElementById("voiceControl");
+    const selectors = document.querySelector(
+      '.slide.active[data-layout="volga"] > .volga-region-labels',
+    );
     const toolbar = document.querySelector(".toolbar");
     const copyRect = copy.getBoundingClientRect();
     const imageRect = image.getBoundingClientRect();
+    const selectorRect = selectors.getBoundingClientRect();
     const voiceRect = voiceButton.getBoundingClientRect();
     const toolbarRect = toolbar.getBoundingClientRect();
     return {
-      copyBeforeImage: copyRect.right <= imageRect.left,
+      copyBeforeImage: copyRect.bottom <= imageRect.top,
+      controlsBeforeImage: selectorRect.bottom <= imageRect.top,
+      illustrationIsProminent: imageRect.width > window.innerWidth * 0.5,
       voiceInsideToolbar:
         voiceRect.top >= toolbarRect.top &&
         voiceRect.bottom <= toolbarRect.bottom,
@@ -217,6 +318,8 @@ test("iPad landscape keeps navigation and narration reachable without clipping",
     };
   });
   expect(tabletLayout.copyBeforeImage).toBe(true);
+  expect(tabletLayout.controlsBeforeImage).toBe(true);
+  expect(tabletLayout.illustrationIsProminent).toBe(true);
   expect(tabletLayout.voiceInsideToolbar).toBe(true);
   expect(tabletLayout.toolbarAtScreenBottom).toBe(true);
   expect(tabletLayout.noHorizontalOverflow).toBe(true);
@@ -245,7 +348,7 @@ test("iPad landscape keeps navigation and narration reachable without clipping",
   await expect(page.locator("#counter")).toHaveText("11 / 13");
 });
 
-test("the Russia globe sits close to its compact heading and clears tablet controls", async ({
+test("the Russia globe sits below its compact heading and clears tablet controls", async ({
   page,
 }, testInfo) => {
   test.skip(!testInfo.project.name.startsWith("tablet"));
@@ -320,7 +423,7 @@ test("the Russia globe sits close to its compact heading and clears tablet contr
         document.documentElement.scrollWidth <= window.innerWidth,
     };
   });
-  expect(layout.sideBySide).toBe(testInfo.project.name === "tablet-landscape");
+  expect(layout.sideBySide).toBe(false);
   expect(layout.headingToGlobe).toBeGreaterThanOrEqual(0);
   expect(layout.headingToGlobe).toBeLessThanOrEqual(40);
   if (layout.labelCount > 0) {
@@ -490,12 +593,107 @@ test("full-width short landscape keeps every slide above the toolbar", async ({
   }
 });
 
+test("landscape breakpoints keep every slide and its controls clear of the toolbar", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop");
+  test.setTimeout(120_000);
+
+  for (const viewport of [
+    { width: 901, height: 424 },
+    { width: 950, height: 424 },
+    { width: 900, height: 424 },
+    { width: 900, height: 600 },
+    { width: 901, height: 600 },
+  ]) {
+    await page.setViewportSize({
+      width: viewport.width,
+      height: viewport.height,
+    });
+    await page.goto("/");
+
+    for (let slideIndex = 0; slideIndex < 13; slideIndex += 1) {
+      if (slideIndex > 0)
+        await page.locator(".progress-seg").nth(slideIndex).click();
+      await page.waitForTimeout(380);
+
+      const layout = await page.evaluate(() => {
+        const slide = document.querySelector(".slide.active");
+        const progressBottom = document
+          .querySelector(".progress")
+          .getBoundingClientRect().bottom;
+        const toolbar = document
+          .querySelector(".toolbar")
+          .getBoundingClientRect();
+        const flowContent = [slide, ...slide.querySelectorAll("*")].filter(
+          (element) => {
+            const style = getComputedStyle(element);
+            return (
+              style.display !== "none" &&
+              style.display !== "contents" &&
+              style.visibility !== "hidden" &&
+              !["absolute", "fixed"].includes(style.position)
+            );
+          },
+        );
+        const boxes = flowContent.map((element) =>
+          element.getBoundingClientRect(),
+        );
+        const slideControls = [
+          ...slide.querySelectorAll(
+            ".volga-region-labels button, .lunar-side .region-button, .city-preview-grid button, .slideshow-launch, .replay",
+          ),
+        ].filter((element) => {
+          const style = getComputedStyle(element);
+          return style.display !== "none" && style.visibility !== "hidden";
+        });
+        const toolbarControls = [
+          ...document.querySelectorAll(".toolbar button"),
+        ].filter((element) => {
+          const style = getComputedStyle(element);
+          return style.display !== "none" && style.visibility !== "hidden";
+        });
+        const insideAvailableArea = (element) => {
+          const rect = element.getBoundingClientRect();
+          return rect.top >= progressBottom && rect.bottom <= toolbar.top;
+        };
+        return {
+          layout: slide.dataset.layout,
+          contentBottom: Math.max(...boxes.map((box) => box.bottom)),
+          contentTop: Math.min(...boxes.map((box) => box.top)),
+          progressBottom,
+          toolbarTop: toolbar.top,
+          slideControlsReachable: slideControls.every(insideAvailableArea),
+          toolbarControlsReachable: toolbarControls.every((element) => {
+            const rect = element.getBoundingClientRect();
+            return rect.top >= 0 && rect.bottom <= innerHeight;
+          }),
+          noHorizontalOverflow:
+            document.documentElement.scrollWidth <= innerWidth,
+        };
+      });
+
+      const label = `${viewport.width}x${viewport.height}, slide ${slideIndex + 1} (${layout.layout})`;
+      expect(layout.contentTop, label).toBeGreaterThanOrEqual(
+        layout.progressBottom,
+      );
+      expect(layout.contentBottom, label).toBeLessThanOrEqual(
+        layout.toolbarTop,
+      );
+      expect(layout.slideControlsReachable, label).toBe(true);
+      expect(layout.toolbarControlsReachable, label).toBe(true);
+      expect(layout.noHorizontalOverflow, label).toBe(true);
+    }
+  }
+});
+
 test("wide city gallery fits above the fixed toolbar", async ({
   page,
 }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop");
 
   for (const viewport of [
+    { width: 1600, height: 900, columns: 3, aspectRatio: "2.15 / 1" },
     { width: 1602, height: 848, columns: 3, aspectRatio: "2.15 / 1" },
     { width: 1280, height: 720, columns: 3, aspectRatio: "2.15 / 1" },
     { width: 1602, height: 600, columns: 6, aspectRatio: "16 / 9" },
