@@ -6181,3 +6181,41 @@ body.theatre main {
     gap: 3px 5px;
   }
 }
+
+/* Share the published deck from its opening and closing slides. */
+.presentation-qr {
+  display: flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 12px;
+  max-width: 100%;
+  color: #f4ecdc;
+  text-decoration: none;
+  text-align: left;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.presentation-qr img {
+  display: block;
+  flex: 0 0 auto;
+  width: clamp(100px, 12vh, 132px);
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 4px;
+}
+.presentation-qr small {
+  display: block;
+  margin-top: 4px;
+  color: #d3dceb;
+  font-size: 11px;
+}
+.presentation-qr:focus-visible {
+  outline: 2px solid #e3b96f;
+  outline-offset: 5px;
+}
+@media (min-width: 601px) and (orientation: landscape) {
+  /* Leave room for the QR footer as well as the fixed navigation. */
+  .slide.active[data-layout="cover"] .cover-layout > .cover-visual {
+    width: min(100%, max(240px, calc(112svh - 230px)), 1120px) !important;
+  }
+}
