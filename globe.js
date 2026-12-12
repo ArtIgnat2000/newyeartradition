@@ -1,6 +1,6 @@
 import * as THREE from "./vendor/three.module.js";
 
-import { mapLocations as places } from "./deck-data.js?v=1.1.0";
+import { mapLocations as places } from "./deck-data.js?v=1.1.7";
 const CITY_KEYS = Object.keys(places).filter(
   (key) => places[key].kind === "city",
 );
@@ -301,7 +301,8 @@ function initGlobe(stage) {
     { passive: false },
   );
 
-  stage.querySelectorAll("[data-globe-action]").forEach((button) => {
+  const controlsHost = stage.closest(".globe-panel") || stage;
+  controlsHost.querySelectorAll("[data-globe-action]").forEach((button) => {
     button.addEventListener("pointerdown", (event) => event.stopPropagation());
     button.addEventListener("click", () => {
       const action = button.dataset.globeAction;

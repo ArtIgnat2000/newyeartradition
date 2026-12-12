@@ -6181,3 +6181,58 @@ body.theatre main {
     gap: 3px 5px;
   }
 }
+
+/* QR links overlay the upper-right corner of each slide’s artwork. */
+.qr-artwork {
+  --presentation-qr-size: clamp(64px, 9svh, 100px);
+  position: relative !important;
+}
+.slide .presentation-qr {
+  position: absolute;
+  margin: 0;
+  top: 0;
+  right: 0;
+  z-index: 5;
+  width: var(--presentation-qr-size);
+  aspect-ratio: 1;
+  border-radius: 4px;
+}
+.slide .presentation-qr img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+.presentation-qr:focus-visible {
+  outline: 2px solid #e3b96f;
+  outline-offset: 5px;
+}
+
+/* The main globe has an external left control rail, never an overlay. */
+.slide.active[data-layout="russia"] .map-layout {
+  --globe-rail: 60px;
+}
+.slide.active[data-layout="russia"] .globe-panel {
+  position: relative;
+  box-sizing: border-box;
+  padding-left: var(--globe-rail);
+}
+.slide.active[data-layout="russia"] .map-copy {
+  width: calc(100% - var(--globe-rail));
+  margin-left: var(--globe-rail);
+}
+.slide[data-layout="russia"] .globe-panel > .globe-controls {
+  top: 50%;
+  left: 0;
+  right: auto;
+  transform: translateY(-50%);
+  flex-direction: column;
+  gap: 8px;
+}
+.slide[data-layout="russia"] .globe-panel > .globe-controls button {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+}
