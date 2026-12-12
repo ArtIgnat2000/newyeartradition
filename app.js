@@ -1,4 +1,4 @@
-import { cityFrames, mapLocations } from "./deck-data.js?v=1.1.6";
+import { cityFrames, mapLocations } from "./deck-data.js?v=1.1.7";
 
 const slides = [...document.querySelectorAll(".slide")],
   progress = document.getElementById("progress"),
@@ -50,7 +50,7 @@ function isGlobeVisible(name) {
 
 async function ensureGlobe(name) {
   try {
-    globeModulePromise ??= import("./globe.js?v=1.1.6").catch((error) => {
+    globeModulePromise ??= import("./globe.js?v=1.1.7").catch((error) => {
       globeModulePromise = null;
       throw error;
     });

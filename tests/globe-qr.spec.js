@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("globe controls remain clickable below the QR overlay", async ({
+test("globe controls remain clickable to the left of the globe", async ({
   page,
 }) => {
   await page.goto("/");
@@ -8,13 +8,15 @@ test("globe controls remain clickable below the QR overlay", async ({
   const stage = page.locator('.slide[data-layout="russia"] .globe-stage');
   const qr = stage.locator(".presentation-qr");
   await expect(qr).toBeVisible();
-  const controls = stage.locator(".globe-controls");
+  const controls = page.locator(
+    '.slide[data-layout="russia"] .globe-panel > .globe-controls',
+  );
   await expect(controls.locator("button")).toHaveCount(3);
   await expect
     .poll(async () => {
-      const qrBox = await qr.boundingBox();
+      const stageBox = await stage.boundingBox();
       const controlsBox = await controls.boundingBox();
-      return controlsBox.y - (qrBox.y + qrBox.height);
+      return stageBox.x - (controlsBox.x + controlsBox.width);
     })
     .toBeGreaterThanOrEqual(11);
   for (const button of await controls.locator("button").all()) {

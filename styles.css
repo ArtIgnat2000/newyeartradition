@@ -6210,7 +6210,29 @@ body.theatre main {
   outline-offset: 5px;
 }
 
-/* Keep globe controls clear of the sharing overlay; the modal has no QR. */
-.slide[data-layout="russia"] .globe-stage.qr-artwork .globe-controls {
-  top: calc(var(--presentation-qr-size) + 12px);
+/* The main globe has an external left control rail, never an overlay. */
+.slide.active[data-layout="russia"] .map-layout {
+  --globe-rail: 60px;
+}
+.slide.active[data-layout="russia"] .globe-panel {
+  position: relative;
+  box-sizing: border-box;
+  padding-left: var(--globe-rail);
+}
+.slide.active[data-layout="russia"] .map-copy {
+  width: calc(100% - var(--globe-rail));
+  margin-left: var(--globe-rail);
+}
+.slide[data-layout="russia"] .globe-panel > .globe-controls {
+  top: 50%;
+  left: 0;
+  right: auto;
+  transform: translateY(-50%);
+  flex-direction: column;
+  gap: 8px;
+}
+.slide[data-layout="russia"] .globe-panel > .globe-controls button {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
 }
