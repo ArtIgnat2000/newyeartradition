@@ -4,7 +4,7 @@
 
 ## Номер релиза
 
-Текущий релиз сайта — **v1.1.2**; номер виден в шапке презентации. При каждом обновлении повышайте версию командой `npm version patch --no-git-tag-version`, затем обновляйте текстовый бейдж в `quest.html`. `scripts/check_site.py` проверяет совпадение версии в бейдже, `package.json` и `package-lock.json`.
+Текущий релиз сайта — **v1.1.3**; номер виден в шапке презентации. При каждом обновлении повышайте версию командой `npm version patch --no-git-tag-version`, затем обновляйте текстовый бейдж в `quest.html`. `scripts/check_site.py` проверяет совпадение версии в бейдже, `package.json` и `package-lock.json`.
 
 Логотип НААШ взят из [репозитория AttractionsNN](https://github.com/ArtIgnat2000/AttractionsNN/blob/main/assets/images/naash-logo.png); локальная копия для обложки хранится в `images/naash-logo.png`.
 
@@ -66,3 +66,6 @@ Workflow `.github/workflows/pages.yml` проверяет HTML и локальн
 презентацию: https://artignat2000.github.io/newyeartradition/.
 QR-код также является кликабельной ссылкой; локальный файл —
 `images/presentation-qr.png`, он включается в сборку автоматически.
+
+QR-коды закреплены в верхнем правом углу первого и последнего слайдов,
+вне потока разметки: они не меняют размеры и расположение основного содержимого.

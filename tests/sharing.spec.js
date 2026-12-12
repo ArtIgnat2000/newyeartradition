@@ -15,6 +15,33 @@ test("opening and closing slides share the published presentation", async ({
       "href",
       "https://artignat2000.github.io/newyeartradition/",
     );
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      await Promise.all(
+        document
+          .getAnimations()
+          .map((animation) => animation.finished.catch(() => {})),
+      );
+    });
+    const placement = await link.evaluate((qr) => {
+      const slide = qr.closest(".slide");
+      const box = qr.getBoundingClientRect();
+      const stage = slide.getBoundingClientRect();
+      const height = slide.scrollHeight;
+      qr.style.display = "none";
+      const unchanged = slide.scrollHeight === height;
+      qr.style.display = "";
+      return {
+        position: getComputedStyle(qr).position,
+        top: box.top - stage.top,
+        right: stage.right - box.right,
+        unchanged,
+      };
+    });
+    expect(placement.position).toBe("absolute");
+    expect(placement.top).toBeCloseTo(12, 0);
+    expect(placement.right).toBeCloseTo(12, 0);
+    expect(placement.unchanged).toBe(true);
     const image = link.locator("img");
     await image.scrollIntoViewIfNeeded();
     await expect
