@@ -6184,6 +6184,7 @@ body.theatre main {
 
 /* QR links overlay the upper-right corner of each slide’s artwork. */
 .qr-artwork {
+  --presentation-qr-size: clamp(64px, 9svh, 100px);
   position: relative !important;
 }
 .slide .presentation-qr {
@@ -6192,7 +6193,7 @@ body.theatre main {
   top: 0;
   right: 0;
   z-index: 5;
-  width: clamp(64px, 9svh, 100px);
+  width: var(--presentation-qr-size);
   aspect-ratio: 1;
   border-radius: 4px;
 }
@@ -6207,4 +6208,9 @@ body.theatre main {
 .presentation-qr:focus-visible {
   outline: 2px solid #e3b96f;
   outline-offset: 5px;
+}
+
+/* Keep globe controls clear of the sharing overlay; the modal has no QR. */
+.slide[data-layout="russia"] .globe-stage.qr-artwork .globe-controls {
+  top: calc(var(--presentation-qr-size) + 12px);
 }
