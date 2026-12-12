@@ -15,6 +15,14 @@ test("opening and closing slides share the published presentation", async ({
       "href",
       "https://artignat2000.github.io/newyeartradition/",
     );
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      await Promise.all(
+        document
+          .getAnimations()
+          .map((animation) => animation.finished.catch(() => {})),
+      );
+    });
     const placement = await link.evaluate((qr) => {
       const slide = qr.closest(".slide");
       const box = qr.getBoundingClientRect();
