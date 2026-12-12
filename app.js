@@ -1,4 +1,4 @@
-import { cityFrames, mapLocations } from "./deck-data.js?v=1.1.3";
+import { cityFrames, mapLocations } from "./deck-data.js?v=1.1.4";
 
 const slides = [...document.querySelectorAll(".slide")],
   progress = document.getElementById("progress"),
@@ -32,7 +32,7 @@ function isGlobeVisible(name) {
 
 async function ensureGlobe(name) {
   try {
-    globeModulePromise ??= import("./globe.js?v=1.1.3").catch((error) => {
+    globeModulePromise ??= import("./globe.js?v=1.1.4").catch((error) => {
       globeModulePromise = null;
       throw error;
     });
@@ -725,4 +725,16 @@ if (mindBoard && mindSvg) {
   window.addEventListener("resize", () => requestAnimationFrame(drawMindLinks));
   document.fonts?.ready?.then(drawMindLinks);
   drawMindLinks();
+}
+
+// The QR overlay belongs to the artwork container, not the slide layout.
+for (const slide of slides) {
+  const visual = slide.querySelector(
+    "figure, .globe-stage, .city-preview-grid, .mindmap-board",
+  );
+  const qr = slide.querySelector(".presentation-qr");
+  if (visual && qr) {
+    visual.classList.add("qr-artwork");
+    visual.append(qr);
+  }
 }

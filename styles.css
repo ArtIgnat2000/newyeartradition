@@ -6182,18 +6182,21 @@ body.theatre main {
   }
 }
 
-/* QR links are overlays: they never participate in slide sizing. */
-.slide.active > .presentation-qr {
+/* QR links overlay the upper-right corner of each slide’s artwork. */
+.qr-artwork {
+  position: relative !important;
+}
+.slide .presentation-qr {
   position: absolute;
   margin: 0;
-  top: 12px;
-  right: 12px;
+  top: 0;
+  right: 0;
   z-index: 5;
-  width: clamp(72px, 10svh, 112px);
+  width: clamp(64px, 9svh, 100px);
   aspect-ratio: 1;
   border-radius: 4px;
 }
-.presentation-qr img {
+.slide .presentation-qr img {
   position: absolute;
   inset: 0;
   display: block;
