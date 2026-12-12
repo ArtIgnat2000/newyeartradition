@@ -945,6 +945,11 @@ test("mind map offers non-linear navigation and draws its links", async ({
   await page.locator("#progress .progress-seg").nth(13).click();
   await expect(page.locator("#counter")).toHaveText("14 / 14");
   await expect(page.locator(".mind-node")).toHaveCount(17);
+  // Link geometry is calculated in requestAnimationFrame after slide activation.
+  // Wait for that render instead of racing the scheduled layout on fast CI runs.
+  await expect
+    .poll(() => page.locator(".mindmap-links path[d]").count())
+    .toBe(32);
 
   const layout = await page.evaluate(() => {
     const board = document.querySelector(".mindmap-board");

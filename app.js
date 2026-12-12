@@ -1,4 +1,4 @@
-import { cityFrames, mapLocations } from "./deck-data.js?v=1.1.0";
+import { cityFrames, mapLocations } from "./deck-data.js?v=1.1.5";
 
 const slides = [...document.querySelectorAll(".slide")],
   progress = document.getElementById("progress"),
@@ -11,15 +11,33 @@ let current = 0,
       .region || "kalmykia";
 let globeModulePromise = null;
 const globeInstances = new Map();
+// Audio availability belongs to slide data, not to removable legacy buttons.
+const narrationByLayout = {
+  cover: 1,
+  russia: 2,
+  "common-new-year": 3,
+  "yakutia-ysyakh": 4,
+  "old-new-year": 5,
+  "buryatia-sagaalgan": 6,
+  "buryatia-sagaan-ubgen": 7,
+  tatarstan: 8,
+  "udmurtia-tol-babai": 9,
+  volga: 10,
+  "lunar-new-year": 11,
+  "winter-cities": 12,
+  finale: 13,
+};
 const narrationTracks = slides.map((slide) => {
-  const button = slide.querySelector(".voice-button");
-  if (!button) return null;
-  const track = {
-    action: button.dataset.action,
-    audioId: button.dataset.audioId || "",
+  slide.querySelectorAll(".voice-button").forEach((button) => button.remove());
+  const audioId = narrationByLayout[slide.dataset.layout];
+  if (!audioId) return null; // The navigation-only mind map has no narration.
+  return {
+    action:
+      slide.dataset.layout === "volga"
+        ? "play-volga-narration"
+        : "play-narration",
+    audioId: String(audioId),
   };
-  button.remove();
-  return track;
 });
 const progressSegments = [];
 const mindmapSlide = document.querySelector('.slide[data-layout="mindmap"]');
@@ -32,7 +50,7 @@ function isGlobeVisible(name) {
 
 async function ensureGlobe(name) {
   try {
-    globeModulePromise ??= import("./globe.js?v=1.1.0").catch((error) => {
+    globeModulePromise ??= import("./globe.js?v=1.1.5").catch((error) => {
       globeModulePromise = null;
       throw error;
     });
@@ -725,4 +743,16 @@ if (mindBoard && mindSvg) {
   window.addEventListener("resize", () => requestAnimationFrame(drawMindLinks));
   document.fonts?.ready?.then(drawMindLinks);
   drawMindLinks();
+}
+
+// The QR overlay belongs to the artwork container, not the slide layout.
+for (const slide of slides) {
+  const visual = slide.querySelector(
+    "figure, .globe-stage, .city-preview-grid, .mindmap-board",
+  );
+  const qr = slide.querySelector(".presentation-qr");
+  if (visual && qr) {
+    visual.classList.add("qr-artwork");
+    visual.append(qr);
+  }
 }
