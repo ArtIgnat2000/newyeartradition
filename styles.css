@@ -6181,3 +6181,30 @@ body.theatre main {
     gap: 3px 5px;
   }
 }
+
+/* QR links overlay the upper-right corner of each slide’s artwork. */
+.qr-artwork {
+  position: relative !important;
+}
+.slide .presentation-qr {
+  position: absolute;
+  margin: 0;
+  top: 0;
+  right: 0;
+  z-index: 5;
+  width: clamp(64px, 9svh, 100px);
+  aspect-ratio: 1;
+  border-radius: 4px;
+}
+.slide .presentation-qr img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+.presentation-qr:focus-visible {
+  outline: 2px solid #e3b96f;
+  outline-offset: 5px;
+}
