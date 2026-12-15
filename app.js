@@ -1,11 +1,24 @@
-import { cityFrames, mapLocations } from "./deck-data.js?v=1.1.7";
+import { cityFrames, mapLocations } from "./deck-data.js?v=1.1.8";
+import { speakerNotes } from "./speaker-notes.js?v=1.1.8";
 
 const slides = [...document.querySelectorAll(".slide")],
   progress = document.getElementById("progress"),
   voiceControl = document.getElementById("voiceControl"),
-  globeControl = document.getElementById("openGlobe");
+  globeControl = document.getElementById("openGlobe"),
+  notesPanel = document.getElementById("speakerNotes"),
+  notesButton = document.getElementById("openNotes"),
+  notesBody = document.getElementById("speakerNotesBody"),
+  notesTitle = document.getElementById("speakerNotesTitle"),
+  notesStep = document.getElementById("speakerNotesStep"),
+  notesPrevious = document.getElementById("notesPrevious"),
+  notesNext = document.getElementById("notesNext"),
+  notesFontSmaller = document.getElementById("notesFontSmaller"),
+  notesFontLarger = document.getElementById("notesFontLarger");
 let current = 0,
   mapReturnFocus = null,
+  notesReturnFocus = null,
+  notesWakeLock = null,
+  notesFontSize = 20,
   selectedPlaceKey =
     document.querySelector("#regionList .region-button.active")?.dataset
       .region || "kalmykia";
@@ -50,7 +63,7 @@ function isGlobeVisible(name) {
 
 async function ensureGlobe(name) {
   try {
-    globeModulePromise ??= import("./globe.js?v=1.1.7").catch((error) => {
+    globeModulePromise ??= import("./globe.js?v=1.1.8").catch((error) => {
       globeModulePromise = null;
       throw error;
     });
@@ -101,6 +114,159 @@ function updateGlobeControl() {
   globeControl.setAttribute("aria-label", label);
   globeControl.title = label;
 }
+
+/* -------------------------------------------------------------------------
+   Текст выступления (суфлёр). Докладчик смотрит слайд на проекторе, а на
+   телефоне открывает текст текущего слайда кнопкой «Текст» в нижней панели.
+   Сам текст хранится в speaker-notes.js и привязан к data-layout слайда.
+------------------------------------------------------------------------- */
+const NOTES_FONT_KEY = "presentation-notes-font-size",
+  NOTES_FONT_MIN = 17,
+  NOTES_FONT_MAX = 30,
+  NOTES_FONT_STEP = 2;
+
+function readNotesFontSize() {
+  try {
+    const stored = Number(localStorage.getItem(NOTES_FONT_KEY));
+    if (Number.isFinite(stored) && stored > 0) return stored;
+  } catch (error) {
+    // Приватный режим может запрещать localStorage — остаётся размер по умолчанию.
+  }
+  return 20;
+}
+function saveNotesFontSize() {
+  try {
+    localStorage.setItem(NOTES_FONT_KEY, String(notesFontSize));
+  } catch (error) {
+    // Настройка размера текста не критична для работы подсказки.
+  }
+}
+function applyNotesFontSize() {
+  notesFontSize = Math.min(
+    NOTES_FONT_MAX,
+    Math.max(NOTES_FONT_MIN, notesFontSize),
+  );
+  notesBody.style.fontSize = `${notesFontSize}px`;
+  notesFontSmaller.disabled = notesFontSize <= NOTES_FONT_MIN;
+  notesFontLarger.disabled = notesFontSize >= NOTES_FONT_MAX;
+}
+function setNotesFontSize(next) {
+  notesFontSize = next;
+  applyNotesFontSize();
+  saveNotesFontSize();
+}
+function updateNotesControl() {
+  const slide = slides[current],
+    available = Boolean(speakerNotes[slide.dataset.layout]),
+    label = available
+      ? `Текст выступления: ${slide.dataset.title}`
+      : "Текст выступления недоступен на этом слайде";
+  notesButton.disabled = !available;
+  notesButton.setAttribute("aria-label", label);
+  notesButton.title = available ? `${label} (T)` : label;
+  if (notesPanel.classList.contains("open")) renderNotes();
+}
+function renderNotes() {
+  const slide = slides[current],
+    notes = speakerNotes[slide.dataset.layout] || null;
+  notesTitle.textContent = slide.dataset.title;
+  notesStep.textContent = `Слайд ${current + 1} из ${slides.length}`;
+  const fragment = document.createDocumentFragment();
+  for (const paragraph of notes?.paragraphs || []) {
+    const element = document.createElement("p");
+    element.textContent = paragraph;
+    fragment.append(element);
+  }
+  // На слайде Поволжья текст зависит от выбранного региона.
+  const activeBlock =
+    slide.dataset.layout === "volga"
+      ? [...document.querySelectorAll(".volga-region-choice")].findIndex(
+          (item) => item.classList.contains("active"),
+        )
+      : -1;
+  (notes?.blocks || []).forEach((block, index) => {
+    const section = document.createElement("section");
+    section.className = "notes-block";
+    if (index === activeBlock) {
+      section.classList.add("is-current");
+      section.setAttribute("aria-current", "true");
+    }
+    const heading = document.createElement("h3");
+    heading.textContent = block.title;
+    const text = document.createElement("p");
+    text.textContent = block.text;
+    section.append(heading, text);
+    fragment.append(section);
+  });
+  if (!fragment.childNodes.length) {
+    const element = document.createElement("p");
+    element.textContent = "Для этого слайда текст ещё не подготовлен.";
+    fragment.append(element);
+  }
+  notesBody.replaceChildren(fragment);
+  notesBody.scrollTop = 0;
+  notesPrevious.disabled = current === 0;
+  notesNext.disabled = current === slides.length - 1;
+}
+async function requestNotesWakeLock() {
+  if (!("wakeLock" in navigator) || notesWakeLock) return;
+  try {
+    notesWakeLock = await navigator.wakeLock.request("screen");
+    notesWakeLock.addEventListener("release", () => {
+      notesWakeLock = null;
+    });
+  } catch (error) {
+    // Блокировка экрана не поддерживается — текст всё равно доступен.
+  }
+}
+async function releaseNotesWakeLock() {
+  const lock = notesWakeLock;
+  notesWakeLock = null;
+  try {
+    await lock?.release();
+  } catch (error) {
+    // Экран уже разблокирован системой.
+  }
+}
+function openNotes() {
+  if (!speakerNotes[slides[current].dataset.layout]) return;
+  notesReturnFocus =
+    document.activeElement instanceof HTMLElement &&
+    !notesPanel.contains(document.activeElement)
+      ? document.activeElement
+      : notesButton;
+  notesPanel.hidden = false;
+  notesPanel.classList.add("open");
+  notesButton.setAttribute("aria-expanded", "true");
+  document.body.classList.add("notes-open");
+  renderNotes();
+  applyNotesFontSize();
+  notesPanel.querySelector(".notes-close")?.focus();
+  void requestNotesWakeLock();
+}
+function closeNotes() {
+  if (!notesPanel.classList.contains("open")) return;
+  notesPanel.classList.remove("open");
+  notesPanel.hidden = true;
+  notesButton.setAttribute("aria-expanded", "false");
+  document.body.classList.remove("notes-open");
+  void releaseNotesWakeLock();
+  const target =
+    notesReturnFocus?.isConnected && !notesPanel.contains(notesReturnFocus)
+      ? notesReturnFocus
+      : notesButton;
+  target.focus();
+  notesReturnFocus = null;
+}
+document.addEventListener("visibilitychange", () => {
+  if (
+    document.visibilityState === "visible" &&
+    notesPanel.classList.contains("open")
+  )
+    void requestNotesWakeLock();
+});
+notesFontSize = readNotesFontSize();
+applyNotesFontSize();
 function updateNavigation() {
   const first = current === 0,
     last = current === slides.length - 1;
@@ -124,6 +290,7 @@ function updateNavigation() {
   if (!voiceControl.classList.contains("playing"))
     setVoiceButton(voiceControl, false);
   updateGlobeControl();
+  updateNotesControl();
 }
 function setVoiceButton(button, playing) {
   if (!button) return;
@@ -511,6 +678,24 @@ document.addEventListener("click", (event) => {
   }
 
   switch (trigger.dataset.action) {
+    case "open-notes":
+      openNotes();
+      break;
+    case "close-notes":
+      closeNotes();
+      break;
+    case "notes-previous":
+      prev();
+      break;
+    case "notes-next":
+      next();
+      break;
+    case "notes-font-smaller":
+      setNotesFontSize(notesFontSize - NOTES_FONT_STEP);
+      break;
+    case "notes-font-larger":
+      setNotesFontSize(notesFontSize + NOTES_FONT_STEP);
+      break;
     case "play-narration":
       playNarration(Number(trigger.dataset.audioId), trigger);
       break;
@@ -581,6 +766,20 @@ function trapModalFocus(modal, event) {
 }
 
 document.addEventListener("keydown", (e) => {
+  if (notesPanel.classList.contains("open")) {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      closeNotes();
+    } else if (e.key === "Tab") trapModalFocus(notesPanel, e);
+    else if (e.key === "ArrowRight") {
+      e.preventDefault();
+      next();
+    } else if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      prev();
+    } else if (e.key.toLowerCase() === "t") closeNotes();
+    return;
+  }
   const mapModal = document.getElementById("regionMapModal");
   if (mapModal.classList.contains("open")) {
     if (e.key === "Escape") closeRegionMap();
@@ -611,6 +810,7 @@ document.addEventListener("keydown", (e) => {
     e.preventDefault();
     next();
   } else if (e.key.toLowerCase() === "f") toggleTheatre();
+  else if (e.key.toLowerCase() === "t") openNotes();
   else if (e.key === "Escape" && document.fullscreenElement)
     document.exitFullscreen?.();
 });
