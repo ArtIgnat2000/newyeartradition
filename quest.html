@@ -8,7 +8,7 @@
     />
     <meta name="theme-color" content="#f8f5ed" />
     <title>Волшебное путешествие — новогодние традиции народов России</title>
-    <link rel="stylesheet" href="styles.css?v=1.1.7" />
+    <link rel="stylesheet" href="styles.css?v=1.1.8" />
   </head>
   <body>
     <header class="top">
@@ -38,10 +38,10 @@
         <span
           class="release-badge"
           id="releaseBadge"
-          data-release-version="1.1.7"
-          aria-label="Релиз 1.1.7"
-          title="Релиз 1.1.7"
-          >v1.1.7</span
+          data-release-version="1.1.8"
+          aria-label="Релиз 1.1.8"
+          title="Релиз 1.1.8"
+          >v1.1.8</span
         >
       </div>
     </header>
@@ -1152,6 +1152,24 @@
       </button>
       <span class="toolbar-divider" aria-hidden="true"></span
       ><button
+        class="control notes-control"
+        id="openNotes"
+        type="button"
+        data-action="open-notes"
+        aria-label="Текст выступления: Волшебное путешествие"
+        aria-haspopup="dialog"
+        aria-controls="speakerNotes"
+        aria-expanded="false"
+        title="Текст выступления (T)"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M4.6 5h14.8v10.1h-8.1L7.1 19v-3.9H4.6V5Z" />
+          <path d="M8 9.1h8M8 12.2h5.3" />
+        </svg>
+        <span class="notes-control-label">Текст</span>
+      </button>
+      <span class="toolbar-divider" aria-hidden="true"></span
+      ><button
         class="control fullscreen"
         data-action="toggle-theatre"
         aria-label="Полноэкранный режим"
@@ -1281,6 +1299,72 @@
         ▶ Запустить показ
       </button>
     </div>
-    <script type="module" src="app.js?v=1.1.7"></script>
+    <div
+      id="speakerNotes"
+      class="speaker-notes"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="speakerNotesTitle"
+      aria-describedby="speakerNotesStep"
+      hidden
+    >
+      <div class="notes-sheet">
+        <header class="notes-head">
+          <div class="notes-heading">
+            <p class="notes-step" id="speakerNotesStep">Слайд 1 из 14</p>
+            <h2 class="notes-title" id="speakerNotesTitle">
+              Волшебное путешествие
+            </h2>
+          </div>
+          <button
+            class="notes-close"
+            type="button"
+            data-action="close-notes"
+            aria-label="Закрыть текст выступления"
+          >
+            ×
+          </button>
+        </header>
+        <div class="notes-body" id="speakerNotesBody" tabindex="0"></div>
+        <footer class="notes-foot">
+          <button
+            class="notes-nav"
+            id="notesPrevious"
+            type="button"
+            data-action="notes-previous"
+            aria-label="Предыдущий слайд"
+          >
+            ‹ Назад
+          </button>
+          <div class="notes-font" role="group" aria-label="Размер текста">
+            <button
+              type="button"
+              id="notesFontSmaller"
+              data-action="notes-font-smaller"
+              aria-label="Уменьшить текст"
+            >
+              A−</button
+            ><button
+              type="button"
+              id="notesFontLarger"
+              data-action="notes-font-larger"
+              aria-label="Увеличить текст"
+            >
+              A+
+            </button>
+          </div>
+          <button
+            class="notes-nav notes-nav-next"
+            id="notesNext"
+            type="button"
+            data-action="notes-next"
+            aria-label="Следующий слайд"
+          >
+            Дальше ›
+          </button>
+        </footer>
+      </div>
+    </div>
+    <script type="module" src="app.js?v=1.1.8"></script>
   </body>
 </html>

@@ -15,6 +15,7 @@ SOURCE_FILES = [
     "styles.css",
     "app.js",
     "deck-data.js",
+    "speaker-notes.js",
     "globe.js",
 ]
 ASSET_RE = re.compile(
@@ -199,6 +200,7 @@ def main() -> int:
         ("quest.html", "styles.css", html),
         ("quest.html", "app.js", html),
         ("app.js", "deck-data.js", app),
+        ("app.js", "speaker-notes.js", app),
         ("app.js", "globe.js", app),
         ("globe.js", "deck-data.js", globe),
     )

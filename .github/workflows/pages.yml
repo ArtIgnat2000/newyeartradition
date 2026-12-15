@@ -29,11 +29,11 @@ jobs:
         run: |
           .venv/bin/ruff format --check scripts/check_site.py scripts/build_site.py
           .venv/bin/ruff check scripts/check_site.py scripts/build_site.py
-          npx prettier --check .github/workflows/pages.yml README.md package.json package-lock.json playwright.config.js tests/accessibility.spec.js tests/responsive.spec.js styles.css app.js deck-data.js globe.js quest.html
+          npx prettier --check .github/workflows/pages.yml README.md package.json package-lock.json playwright.config.js tests/accessibility.spec.js tests/responsive.spec.js styles.css app.js deck-data.js speaker-notes.js globe.js quest.html tests/speaker-notes.spec.js
       - name: Validate markup and local assets
         run: python3 scripts/check_site.py
       - name: Validate JavaScript syntax
-        run: node --check app.js && node --check deck-data.js && node --check globe.js
+        run: node --check app.js && node --check deck-data.js && node --check speaker-notes.js && node --check globe.js
       - name: Install Chromium for responsive tests
         run: npx playwright install --with-deps chromium
       - name: Run responsive desktop, tablet, and mobile browser tests

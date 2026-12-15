@@ -15,6 +15,7 @@ ENTRY_FILES = (
     "styles.css",
     "app.js",
     "deck-data.js",
+    "speaker-notes.js",
     "globe.js",
 )
 ASSET_RE = re.compile(
