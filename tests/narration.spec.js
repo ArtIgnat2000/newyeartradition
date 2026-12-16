@@ -21,7 +21,7 @@ test("all thirteen content slides play their own narration from the toolbar", as
     const path =
       index === 9
         ? "/audio/volga-chuvashia.mp3"
-        : `/audio/narration-${String(index + 1).padStart(2, "0")}.mp3${index >= 6 && index <= 8 ? "?v=1.1.9" : ""}`;
+        : `/audio/narration-${String(index + 1).padStart(2, "0")}.mp3${index === 12 ? "?v=1.1.11" : index >= 6 && index <= 8 ? "?v=1.1.9" : ""}`;
     await voice.click();
     await expect
       .poll(() => page.evaluate(() => window.playedAudio.at(-1)))

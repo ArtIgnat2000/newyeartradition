@@ -1,5 +1,5 @@
-import { cityFrames, mapLocations } from "./deck-data.js?v=1.1.10";
-import { speakerNotes } from "./speaker-notes.js?v=1.1.10";
+import { cityFrames, mapLocations } from "./deck-data.js?v=1.1.11";
+import { speakerNotes } from "./speaker-notes.js?v=1.1.11";
 
 const slides = [...document.querySelectorAll(".slide")],
   progress = document.getElementById("progress"),
@@ -63,7 +63,7 @@ function isGlobeVisible(name) {
 
 async function ensureGlobe(name) {
   try {
-    globeModulePromise ??= import("./globe.js?v=1.1.10").catch((error) => {
+    globeModulePromise ??= import("./globe.js?v=1.1.11").catch((error) => {
       globeModulePromise = null;
       throw error;
     });
@@ -327,7 +327,8 @@ function playAudioFile(key, src, button) {
 }
 function playNarration(n, button) {
   // Updated recordings need a new URL so browsers do not reuse old cached audio.
-  const version = [7, 8, 9].includes(n) ? "?v=1.1.9" : "";
+  const version =
+    n === 13 ? "?v=1.1.11" : [7, 8, 9].includes(n) ? "?v=1.1.9" : "";
   playAudioFile(
     n,
     `audio/narration-${String(n).padStart(2, "0")}.mp3${version}`,
