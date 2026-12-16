@@ -7,7 +7,8 @@ test("all thirteen content slides play their own narration from the toolbar", as
   await page.addInitScript(() => {
     window.playedAudio = [];
     HTMLMediaElement.prototype.play = function () {
-      window.playedAudio.push(new URL(this.src).pathname);
+      const url = new URL(this.src);
+      window.playedAudio.push(url.pathname + url.search);
       return Promise.resolve();
     };
   });
@@ -20,7 +21,7 @@ test("all thirteen content slides play their own narration from the toolbar", as
     const path =
       index === 9
         ? "/audio/volga-chuvashia.mp3"
-        : `/audio/narration-${String(index + 1).padStart(2, "0")}.mp3`;
+        : `/audio/narration-${String(index + 1).padStart(2, "0")}.mp3${index >= 6 && index <= 8 ? "?v=1.1.9" : ""}`;
     await voice.click();
     await expect
       .poll(() => page.evaluate(() => window.playedAudio.at(-1)))
