@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate slide markup and the local assets used by the presentation."""
+"""Validate slide markup, offline assets, and local files used by the presentation."""
 
 from __future__ import annotations
 
@@ -8,10 +8,15 @@ import re
 from html.parser import HTMLParser
 from pathlib import Path
 
+from build_site import ICON_FILES, SPEECH_FILENAME, render_speech_html
+
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE_FILES = [
     "index.html",
     "quest.html",
+    SPEECH_FILENAME,
+    "manifest.webmanifest",
+    "sw.js",
     "styles.css",
     "app.js",
     "deck-data.js",
@@ -19,8 +24,9 @@ SOURCE_FILES = [
     "globe.js",
 ]
 ASSET_RE = re.compile(
-    r"(?<![A-Za-z0-9_.-])((?:images|audio|vendor)/[A-Za-z0-9_./-]+\.(?:jpg|jpeg|png|webp|mp3|js|txt))"
+    r"(?<![A-Za-z0-9_.-])((?:images|audio|vendor|icons)/[A-Za-z0-9_./-]+\.(?:jpg|jpeg|png|webp|mp3|js|txt))"
 )
+SW_LIST_ITEM_RE = re.compile(r'"(\./[^"]*)"')
 VOID_TAGS = {
     "area",
     "base",
@@ -122,19 +128,29 @@ class MarkupAudit(HTMLParser):
             self.errors.append(f"unclosed <{tag}> from line {line}")
 
 
+def _extract_sw_list(sw_text: str, name: str) -> set[str]:
+    match = re.search(rf"const\s+{name}\s*=\s*\[(.*?)\];", sw_text, re.DOTALL)
+    if not match:
+        raise ValueError(f"sw.js is missing {name}")
+    return {item.removeprefix("./") for item in SW_LIST_ITEM_RE.findall(match.group(1))}
+
+
 def main() -> int:
     errors: list[str] = []
     for filename in SOURCE_FILES:
         path = ROOT / filename
         if not path.is_file():
             errors.append(f"missing source file: {filename}")
+    for icon in ICON_FILES:
+        if not (ROOT / icon).is_file():
+            errors.append(f"missing PWA icon: {icon}")
 
     if errors:
         print("\n".join(f"ERROR: {error}" for error in errors))
         return 1
 
     audits: dict[str, MarkupAudit] = {}
-    for filename in ("index.html", "quest.html"):
+    for filename in ("index.html", "quest.html", SPEECH_FILENAME):
         audit = MarkupAudit(filename)
         audit.feed((ROOT / filename).read_text(encoding="utf-8"))
         audit.finish()
@@ -146,14 +162,16 @@ def main() -> int:
     )
     asset_refs = set(ASSET_RE.findall(source))
     asset_refs.update(f"audio/narration-{number:02}.mp3" for number in range(1, 14))
+    asset_refs.update(ICON_FILES)
     for reference in sorted(asset_refs):
         if not (ROOT / reference).is_file():
             errors.append(f"missing referenced asset: {reference}")
 
-    html = (ROOT / "quest.html").read_text(encoding="utf-8")
+    html_text = (ROOT / "quest.html").read_text(encoding="utf-8")
     css = (ROOT / "styles.css").read_text(encoding="utf-8")
     app = (ROOT / "app.js").read_text(encoding="utf-8")
     globe = (ROOT / "globe.js").read_text(encoding="utf-8")
+    sw_text = (ROOT / "sw.js").read_text(encoding="utf-8")
     package = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))
     lockfile = json.loads((ROOT / "package-lock.json").read_text(encoding="utf-8"))
     release_version = package.get("version")
@@ -172,7 +190,70 @@ def main() -> int:
         errors.append("the website release badge must match package.json")
     if release_badge.release_badge_text.strip() != f"v{release_version}":
         errors.append("the website release badge must display its semantic version")
-    if re.search(r"\bonclick\s*=", html, re.IGNORECASE):
+
+    # Validate manifest.webmanifest JSON and declared icon files.
+    try:
+        manifest = json.loads(
+            (ROOT / "manifest.webmanifest").read_text(encoding="utf-8")
+        )
+        for icon_entry in manifest.get("icons", []):
+            icon_src = icon_entry.get("src", "")
+            if not (ROOT / icon_src).is_file():
+                errors.append(
+                    f"manifest.webmanifest references missing icon: {icon_src}"
+                )
+    except json.JSONDecodeError as exc:
+        errors.append(f"manifest.webmanifest is invalid JSON: {exc}")
+
+    # Validate service worker cache version and full offline asset coverage.
+    sw_version_match = re.search(r'const\s+CACHE_VERSION\s*=\s*"([^"]+)";', sw_text)
+    if not sw_version_match:
+        errors.append("sw.js must define CACHE_VERSION")
+    elif sw_version_match.group(1) != release_version:
+        errors.append(
+            f"sw.js CACHE_VERSION ({sw_version_match.group(1)}) "
+            f"must match package.json ({release_version})"
+        )
+    try:
+        core_assets = _extract_sw_list(sw_text, "CORE_ASSETS")
+        media_assets = _extract_sw_list(sw_text, "MEDIA_ASSETS")
+        cached_assets = core_assets | media_assets
+        expected_offline = {
+            "",
+            "index.html",
+            "quest.html",
+            SPEECH_FILENAME,
+            "manifest.webmanifest",
+            "styles.css",
+            "app.js",
+            "deck-data.js",
+            "speaker-notes.js",
+            "globe.js",
+        } | asset_refs
+        missing_from_sw = sorted(expected_offline - cached_assets)
+        if missing_from_sw:
+            errors.append(f"sw.js is missing offline assets: {missing_from_sw}")
+        unknown_in_sw = sorted(
+            path for path in cached_assets if path and not (ROOT / path).is_file()
+        )
+        if unknown_in_sw:
+            errors.append(f"sw.js lists non-existent files: {unknown_in_sw}")
+    except ValueError as exc:
+        errors.append(str(exc))
+
+    # Validate that the standalone offline speech page stays in sync.
+    try:
+        expected_speech = render_speech_html(ROOT)
+        current_speech = (ROOT / SPEECH_FILENAME).read_text(encoding="utf-8")
+        if current_speech != expected_speech:
+            errors.append(
+                f"{SPEECH_FILENAME} is out of date; run "
+                "`python3 scripts/build_site.py --write-speech`"
+            )
+    except (OSError, ValueError, TypeError, json.JSONDecodeError) as exc:
+        errors.append(f"could not validate {SPEECH_FILENAME}: {exc}")
+
+    if re.search(r"\bonclick\s*=", html_text, re.IGNORECASE):
         errors.append(
             "quest.html should use delegated actions, not inline onclick handlers"
         )
@@ -180,7 +261,7 @@ def main() -> int:
         errors.append(
             "styles should use stable data-layout identifiers, not slide titles"
         )
-    layouts = re.findall(r'\bdata-layout="([^"]+)"', html)
+    layouts = re.findall(r'\bdata-layout="([^"]+)"', html_text)
     if len(layouts) != len(set(layouts)):
         errors.append("data-layout identifiers must be unique")
     styled_layouts = set(re.findall(r'\[data-layout="([^"]+)"\]', css))
@@ -197,8 +278,8 @@ def main() -> int:
     # Cache-busting: every first-party asset reference must carry the release version,
     # otherwise browsers keep showing the previous stylesheet or script after an update.
     versioned_refs = (
-        ("quest.html", "styles.css", html),
-        ("quest.html", "app.js", html),
+        ("quest.html", "styles.css", html_text),
+        ("quest.html", "app.js", html_text),
         ("app.js", "deck-data.js", app),
         ("app.js", "speaker-notes.js", app),
         ("app.js", "globe.js", app),
@@ -212,11 +293,11 @@ def main() -> int:
                 "so browsers load the current release"
             )
 
-    volga_start = html.find('data-layout="volga"')
+    volga_start = html_text.find('data-layout="volga"')
     if volga_start >= 0:
-        slide_start = html.rfind("<section", 0, volga_start)
-        slide_end = html.find("</section>", volga_start)
-        slide = html[slide_start:slide_end]
+        slide_start = html_text.rfind("<section", 0, volga_start)
+        slide_end = html_text.find("</section>", volga_start)
+        slide = html_text[slide_start:slide_end]
         image_end = slide.find("</figure>")
         layout_end = slide.find("</div>", image_end + len("</figure>"))
         selectors = slide.find('class="volga-region-labels"')

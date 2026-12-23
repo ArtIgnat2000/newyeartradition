@@ -1,0 +1,60 @@
+{
+  "id": "./",
+  "name": "Волшебное путешествие — новогодние традиции",
+  "short_name": "Путешествие",
+  "description": "Интерактивная презентация и текст выступления о новогодних традициях народов России. Работает без интернета.",
+  "lang": "ru",
+  "start_url": "./quest.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#101820",
+  "theme_color": "#f8f5ed",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Текст выступления",
+      "short_name": "Текст",
+      "description": "Сразу открыть суфлёр с текстом выступления",
+      "url": "./quest.html?notes=1",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Весь текст (офлайн)",
+      "short_name": "Весь текст",
+      "description": "Открыть отдельный файл со всем текстом выступления",
+      "url": "./tekst-vystupleniya.html",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
+}

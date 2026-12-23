@@ -1,5 +1,5 @@
-import { cityFrames, mapLocations } from "./deck-data.js?v=1.1.11";
-import { speakerNotes } from "./speaker-notes.js?v=1.1.11";
+import { cityFrames, mapLocations } from "./deck-data.js?v=1.1.12";
+import { speakerNotes } from "./speaker-notes.js?v=1.1.12";
 
 const slides = [...document.querySelectorAll(".slide")],
   progress = document.getElementById("progress"),
@@ -13,12 +13,19 @@ const slides = [...document.querySelectorAll(".slide")],
   notesPrevious = document.getElementById("notesPrevious"),
   notesNext = document.getElementById("notesNext"),
   notesFontSmaller = document.getElementById("notesFontSmaller"),
-  notesFontLarger = document.getElementById("notesFontLarger");
+  notesFontLarger = document.getElementById("notesFontLarger"),
+  notesAllToggle = document.getElementById("notesAllToggle"),
+  notesOfflineStatus = document.getElementById("notesOfflineStatus"),
+  notesOfflineLabel = document.getElementById("notesOfflineLabel"),
+  notesOfflineSync = document.getElementById("notesOfflineSync");
 let current = 0,
   mapReturnFocus = null,
   notesReturnFocus = null,
   notesWakeLock = null,
   notesFontSize = 20,
+  notesShowAll = false,
+  swRegistration = null,
+  offlineStatusState = null,
   selectedPlaceKey =
     document.querySelector("#regionList .region-button.active")?.dataset
       .region || "kalmykia";
@@ -63,7 +70,7 @@ function isGlobeVisible(name) {
 
 async function ensureGlobe(name) {
   try {
-    globeModulePromise ??= import("./globe.js?v=1.1.11").catch((error) => {
+    globeModulePromise ??= import("./globe.js?v=1.1.12").catch((error) => {
       globeModulePromise = null;
       throw error;
     });
@@ -166,16 +173,11 @@ function updateNotesControl() {
   notesButton.title = available ? `${label} (T)` : label;
   if (notesPanel.classList.contains("open")) renderNotes();
 }
-function renderNotes() {
-  const slide = slides[current],
-    notes = speakerNotes[slide.dataset.layout] || null;
-  notesTitle.textContent = slide.dataset.title;
-  notesStep.textContent = `Слайд ${current + 1} из ${slides.length}`;
-  const fragment = document.createDocumentFragment();
+function appendNoteContent(container, slide, notes) {
   for (const paragraph of notes?.paragraphs || []) {
     const element = document.createElement("p");
     element.textContent = paragraph;
-    fragment.append(element);
+    container.append(element);
   }
   // На слайде Поволжья текст зависит от выбранного региона.
   const activeBlock =
@@ -196,17 +198,65 @@ function renderNotes() {
     const text = document.createElement("p");
     text.textContent = block.text;
     section.append(heading, text);
-    fragment.append(section);
+    container.append(section);
   });
-  if (!fragment.childNodes.length) {
-    const element = document.createElement("p");
-    element.textContent = "Для этого слайда текст ещё не подготовлен.";
-    fragment.append(element);
+}
+function renderNotes() {
+  const slide = slides[current],
+    notes = speakerNotes[slide.dataset.layout] || null;
+  if (notesAllToggle) {
+    notesAllToggle.setAttribute("aria-pressed", String(notesShowAll));
+    notesAllToggle.textContent = notesShowAll ? "Один слайд" : "Весь текст";
   }
-  notesBody.replaceChildren(fragment);
-  notesBody.scrollTop = 0;
+  const fragment = document.createDocumentFragment();
+  if (notesShowAll) {
+    notesTitle.textContent = "Весь текст выступления";
+    notesStep.textContent = `Все ${slides.length} слайдов`;
+    slides.forEach((item, index) => {
+      const card = document.createElement("article");
+      card.className = "notes-all-slide";
+      if (index === current) {
+        card.classList.add("is-current");
+        card.setAttribute("aria-current", "true");
+      }
+      const jump = document.createElement("button");
+      jump.type = "button";
+      jump.className = "notes-all-jump";
+      jump.dataset.action = "jump-note-slide";
+      jump.dataset.noteSlideIndex = String(index);
+      const stepLabel = document.createElement("span");
+      stepLabel.className = "notes-all-step";
+      stepLabel.textContent = `Слайд ${index + 1} из ${slides.length}`;
+      const titleLabel = document.createElement("span");
+      titleLabel.className = "notes-all-title";
+      titleLabel.textContent = item.dataset.title;
+      jump.append(stepLabel, titleLabel);
+      card.append(jump);
+      appendNoteContent(card, item, speakerNotes[item.dataset.layout] || null);
+      fragment.append(card);
+    });
+    notesBody.replaceChildren(fragment);
+    notesBody.querySelector(".notes-all-slide.is-current")?.scrollIntoView({
+      block: "start",
+    });
+  } else {
+    notesTitle.textContent = slide.dataset.title;
+    notesStep.textContent = `Слайд ${current + 1} из ${slides.length}`;
+    appendNoteContent(fragment, slide, notes);
+    if (!fragment.childNodes.length) {
+      const element = document.createElement("p");
+      element.textContent = "Для этого слайда текст ещё не подготовлен.";
+      fragment.append(element);
+    }
+    notesBody.replaceChildren(fragment);
+    notesBody.scrollTop = 0;
+  }
   notesPrevious.disabled = current === 0;
   notesNext.disabled = current === slides.length - 1;
+}
+function toggleNotesAll() {
+  notesShowAll = !notesShowAll;
+  renderNotes();
 }
 async function requestNotesWakeLock() {
   if (!("wakeLock" in navigator) || notesWakeLock) return;
@@ -691,6 +741,16 @@ document.addEventListener("click", (event) => {
     case "close-notes":
       closeNotes();
       break;
+    case "toggle-notes-all":
+      toggleNotesAll();
+      break;
+    case "jump-note-slide":
+      notesShowAll = false;
+      goTo(Number(trigger.dataset.noteSlideIndex));
+      break;
+    case "sync-offline":
+      requestOfflineSync(true);
+      break;
     case "notes-previous":
       prev();
       break;
@@ -962,4 +1022,156 @@ for (const slide of slides) {
     visual.classList.add("qr-artwork");
     visual.append(qr);
   }
+}
+
+/* -------------------------------------------------------------------------
+   Офлайн-режим (Service Worker): текст выступления и вся презентация
+   сохраняются на устройстве для просмотра без интернета.
+------------------------------------------------------------------------- */
+function setOfflineUI(
+  state,
+  text,
+  { showRetry = false, retryLabel = "Сохранить всё" } = {},
+) {
+  if (notesOfflineStatus) notesOfflineStatus.dataset.state = state;
+  if (notesOfflineLabel) notesOfflineLabel.textContent = text;
+  if (notesOfflineSync) {
+    notesOfflineSync.hidden = !showRetry;
+    notesOfflineSync.textContent = retryLabel;
+  }
+  notesButton.classList.toggle("is-offline-ready", state === "ready");
+}
+
+function renderOfflineStatus(status) {
+  if (status) offlineStatusState = status;
+  const currentStatus = offlineStatusState;
+  if (!currentStatus) return;
+
+  const online = navigator.onLine !== false;
+  if (currentStatus.state === "ready") {
+    setOfflineUI(
+      "ready",
+      online ? "Готово без интернета" : "Без интернета · всё готово",
+    );
+    return;
+  }
+  if (currentStatus.state === "syncing") {
+    setOfflineUI(
+      "syncing",
+      `Сохраняем для офлайна: ${currentStatus.cached} / ${currentStatus.total}`,
+    );
+    return;
+  }
+  const prefix = currentStatus.coreReady
+    ? "Текст сохранён офлайн"
+    : "Офлайн-копия неполная";
+  const progressText = `${prefix} (${currentStatus.cached} / ${currentStatus.total})`;
+  setOfflineUI(
+    "partial",
+    online ? progressText : `Без интернета · ${prefix.toLowerCase()}`,
+    {
+      showRetry: online,
+      retryLabel: currentStatus.failed ? "Повторить" : "Сохранить всё",
+    },
+  );
+}
+
+function activeServiceWorker() {
+  return swRegistration?.active || navigator.serviceWorker?.controller || null;
+}
+
+function requestOfflineSync(retry = false) {
+  const worker = activeServiceWorker();
+  if (!worker) return;
+  if (navigator.onLine === false) {
+    renderOfflineStatus();
+    return;
+  }
+  worker.postMessage({ type: "CACHE_ALL", retry });
+}
+
+function requestPersistentStorage() {
+  try {
+    navigator.storage?.persist?.().catch(() => {});
+  } catch (error) {
+    // Постоянное хранилище не обязательно для работы Service Worker.
+  }
+}
+
+function setupOfflineMode() {
+  if (!("serviceWorker" in navigator)) {
+    setOfflineUI("unavailable", "Скачайте файл текста для работы офлайн");
+    return;
+  }
+  const host = location.hostname;
+  const isSecure =
+    window.isSecureContext ||
+    location.protocol === "https:" ||
+    host === "localhost" ||
+    host === "127.0.0.1" ||
+    host === "[::1]";
+  if (!isSecure) {
+    setOfflineUI("unavailable", "Для офлайна откройте HTTPS или скачайте файл");
+    return;
+  }
+
+  navigator.serviceWorker.addEventListener("message", (event) => {
+    const data = event.data;
+    if (!data || data.type !== "OFFLINE_STATUS") return;
+    renderOfflineStatus(data);
+    if (data.state === "ready") requestPersistentStorage();
+  });
+
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    activeServiceWorker()?.postMessage({ type: "GET_STATUS" });
+    if (navigator.onLine !== false) requestOfflineSync(false);
+  });
+
+  window.addEventListener("online", () => {
+    renderOfflineStatus();
+    if (offlineStatusState && offlineStatusState.state !== "ready") {
+      requestOfflineSync(false);
+    }
+  });
+  window.addEventListener("offline", () => {
+    renderOfflineStatus();
+  });
+
+  let autoSyncScheduled = false;
+  const scheduleInitialSync = () => {
+    if (autoSyncScheduled) return;
+    autoSyncScheduled = true;
+    const run = () => {
+      if (navigator.onLine === false) return;
+      if (offlineStatusState?.state === "ready") return;
+      requestOfflineSync(false);
+    };
+    if (document.readyState === "complete") {
+      setTimeout(run, 800);
+    } else {
+      window.addEventListener("load", () => setTimeout(run, 800), {
+        once: true,
+      });
+    }
+  };
+
+  navigator.serviceWorker
+    .register("./sw.js", { scope: "./", updateViaCache: "none" })
+    .then(async (registration) => {
+      swRegistration = registration;
+      const readyReg = await navigator.serviceWorker.ready;
+      swRegistration = readyReg;
+      readyReg.active?.postMessage({ type: "GET_STATUS" });
+      scheduleInitialSync();
+    })
+    .catch((error) => {
+      console.warn("Could not register service worker", error);
+      setOfflineUI("unavailable", "Скачайте файл текста для работы офлайн");
+    });
+}
+
+setupOfflineMode();
+
+if (new URLSearchParams(location.search).get("notes") === "1") {
+  openNotes();
 }
