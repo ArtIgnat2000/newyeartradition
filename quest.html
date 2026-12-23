@@ -7,8 +7,15 @@
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
     <meta name="theme-color" content="#f8f5ed" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Путешествие" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" type="image/png" href="icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
     <title>Волшебное путешествие — новогодние традиции народов России</title>
-    <link rel="stylesheet" href="styles.css?v=1.1.11" />
+    <link rel="stylesheet" href="styles.css?v=1.1.12" />
   </head>
   <body>
     <header class="top">
@@ -38,10 +45,10 @@
         <span
           class="release-badge"
           id="releaseBadge"
-          data-release-version="1.1.11"
-          aria-label="Релиз 1.1.11"
-          title="Релиз 1.1.11"
-          >v1.1.11</span
+          data-release-version="1.1.12"
+          aria-label="Релиз 1.1.12"
+          title="Релиз 1.1.12"
+          >v1.1.12</span
         >
       </div>
     </header>
@@ -1325,6 +1332,47 @@
             ×
           </button>
         </header>
+        <div class="notes-tools">
+          <div class="notes-offline-row">
+            <span
+              class="notes-offline-status"
+              id="notesOfflineStatus"
+              role="status"
+              aria-live="polite"
+            >
+              <i class="notes-offline-dot" aria-hidden="true"></i>
+              <span id="notesOfflineLabel">Проверка офлайн-режима…</span>
+            </span>
+            <button
+              class="notes-offline-retry"
+              id="notesOfflineSync"
+              type="button"
+              data-action="sync-offline"
+              hidden
+            >
+              Сохранить всё
+            </button>
+          </div>
+          <div class="notes-tool-actions">
+            <button
+              class="notes-tool-btn"
+              id="notesAllToggle"
+              type="button"
+              data-action="toggle-notes-all"
+              aria-pressed="false"
+            >
+              Весь текст
+            </button>
+            <a
+              class="notes-tool-btn"
+              id="notesDownloadLink"
+              href="tekst-vystupleniya.html"
+              download="tekst-vystupleniya.html"
+            >
+              Скачать текст
+            </a>
+          </div>
+        </div>
         <div class="notes-body" id="speakerNotesBody" tabindex="0"></div>
         <footer class="notes-foot">
           <button
@@ -1365,6 +1413,6 @@
         </footer>
       </div>
     </div>
-    <script type="module" src="app.js?v=1.1.11"></script>
+    <script type="module" src="app.js?v=1.1.12"></script>
   </body>
 </html>

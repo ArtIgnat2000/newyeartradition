@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0f1c27" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Текст выступления" />
+    <title>Текст выступления — Волшебное путешествие</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0c151d;
+        --surface: #132230;
+        --surface-soft: #ffffff0a;
+        --ink: #f4f1e6;
+        --muted: #b8c4ce;
+        --accent: #e3b96f;
+        --line: #ffffff24;
+        --note-size: 20px;
+      }
+      :root[data-theme="light"] {
+        color-scheme: light;
+        --bg: #f8f5ed;
+        --surface: #fffefa;
+        --surface-soft: #20344b0a;
+        --ink: #1a2734;
+        --muted: #4b5c6e;
+        --accent: #8f6219;
+        --line: #20344b26;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        scroll-behavior: smooth;
+        -webkit-text-size-adjust: 100%;
+      }
+      body {
+        margin: 0;
+        min-height: 100svh;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter",
+          "Segoe UI", Roboto, Arial, sans-serif;
+        line-height: 1.55;
+      }
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        background: var(--bg);
+        border-bottom: 1px solid var(--line);
+        padding: calc(env(safe-area-inset-top, 0px) + 10px)
+          max(16px, env(safe-area-inset-right, 0px)) 10px
+          max(16px, env(safe-area-inset-left, 0px));
+      }
+      .topbar-inner {
+        max-width: 760px;
+        margin: 0 auto;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+      }
+      .back-link,
+      .tool-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        padding: 0 13px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: var(--surface);
+        color: var(--ink);
+        font: inherit;
+        font-size: 14px;
+        font-weight: 700;
+        text-decoration: none;
+        cursor: pointer;
+        touch-action: manipulation;
+        white-space: nowrap;
+      }
+      .tool-btn[aria-pressed="true"] {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+      .spacer {
+        flex: 1 1 auto;
+      }
+      .font-group {
+        display: inline-flex;
+        gap: 6px;
+      }
+      .font-group .tool-btn {
+        min-width: 46px;
+        padding: 0 10px;
+      }
+      .page {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 18px max(16px, env(safe-area-inset-right, 0px))
+          calc(env(safe-area-inset-bottom, 0px) + 40px)
+          max(16px, env(safe-area-inset-left, 0px));
+      }
+      .intro {
+        margin: 0 0 16px;
+      }
+      .eyebrow {
+        margin: 0 0 4px;
+        color: var(--accent);
+        font-size: 12px;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      h1 {
+        margin: 0 0 6px;
+        font-size: clamp(24px, 6.2vw, 34px);
+        line-height: 1.18;
+      }
+      .meta {
+        margin: 0;
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .toc {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 0 0 22px;
+      }
+      .toc-link {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 44px;
+        min-height: 44px;
+        padding: 0 10px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: var(--surface);
+        color: var(--ink);
+        font-size: 15px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        text-decoration: none;
+      }
+      .slide-note {
+        scroll-margin-top: 86px;
+        margin: 0 0 16px;
+        padding: 18px 18px 20px;
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        background: var(--surface);
+        font-size: var(--note-size);
+        line-height: 1.62;
+        overflow-wrap: break-word;
+      }
+      .slide-step {
+        margin: 0 0 4px;
+        color: var(--accent);
+        font-size: 12px;
+        font-weight: 800;
+        letter-spacing: 0.07em;
+        text-transform: uppercase;
+      }
+      .slide-note h2 {
+        margin: 0 0 12px;
+        font-size: clamp(20px, 5vw, 25px);
+        line-height: 1.24;
+      }
+      .slide-note p {
+        margin: 0 0 0.78em;
+      }
+      .slide-note p:last-child {
+        margin-bottom: 0;
+      }
+      .note-block {
+        margin: 12px 0 0;
+        padding: 12px 14px;
+        border: 1px solid var(--line);
+        border-left: 3px solid var(--accent);
+        border-radius: 12px;
+        background: var(--surface-soft);
+      }
+      .note-block h3 {
+        margin: 0 0 4px;
+        color: var(--accent);
+        font-size: 0.72em;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+      }
+      .note-block p {
+        margin: 0;
+      }
+      .status-toast {
+        position: fixed;
+        left: 50%;
+        bottom: calc(env(safe-area-inset-bottom, 0px) + 18px);
+        transform: translateX(-50%);
+        padding: 10px 16px;
+        border-radius: 999px;
+        background: var(--ink);
+        color: var(--bg);
+        font-size: 14px;
+        font-weight: 700;
+        box-shadow: 0 8px 24px #00000055;
+        z-index: 20;
+      }
+      .status-toast[hidden] {
+        display: none;
+      }
+      @media print {
+        :root,
+        :root[data-theme="light"] {
+          --bg: #ffffff;
+          --surface: #ffffff;
+          --surface-soft: #f6f6f6;
+          --ink: #000000;
+          --muted: #333333;
+          --accent: #000000;
+          --line: #cccccc;
+        }
+        .topbar,
+        .toc,
+        .status-toast {
+          display: none !important;
+        }
+        .slide-note {
+          break-inside: avoid;
+          border: 1px solid #cccccc;
+          font-size: 13pt;
+          padding: 12pt;
+          margin: 0 0 10pt;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="back-link" id="backLink" href="quest.html">‹ К слайдам</a>
+        <div class="spacer"></div>
+        <div class="font-group" role="group" aria-label="Размер текста">
+          <button class="tool-btn" id="fontSmaller" type="button" aria-label="Уменьшить текст">A−</button>
+          <button class="tool-btn" id="fontLarger" type="button" aria-label="Увеличить текст">A+</button>
+        </div>
+        <button class="tool-btn" id="themeToggle" type="button" aria-pressed="false">Светлая</button>
+        <button class="tool-btn" id="copyAll" type="button">Копировать</button>
+        <button class="tool-btn" id="printPage" type="button">Печать</button>
+      </div>
+    </header>
+    <main class="page">
+      <header class="intro">
+        <p class="eyebrow">Офлайн-версия для телефона · v1.1.12</p>
+        <h1>Текст выступления</h1>
+        <p class="meta">«Волшебное путешествие» · 14 слайдов · работает без интернета</p>
+      </header>
+      <nav class="toc" aria-label="Быстрый переход к слайду">
+        <a class="toc-link" href="#slide-1" aria-label="Слайд 1: Волшебное путешествие">1</a>
+<a class="toc-link" href="#slide-2" aria-label="Слайд 2: Россия">2</a>
+<a class="toc-link" href="#slide-3" aria-label="Слайд 3: Общий Новый год">3</a>
+<a class="toc-link" href="#slide-4" aria-label="Слайд 4: Якутия — Ысыах">4</a>
+<a class="toc-link" href="#slide-5" aria-label="Слайд 5: Старый Новый год">5</a>
+<a class="toc-link" href="#slide-6" aria-label="Слайд 6: Бурятия — Сагаалган">6</a>
+<a class="toc-link" href="#slide-7" aria-label="Слайд 7: Бурятия — Сагаан Убгэн">7</a>
+<a class="toc-link" href="#slide-8" aria-label="Слайд 8: Татарстан">8</a>
+<a class="toc-link" href="#slide-9" aria-label="Слайд 9: Удмуртия — Тол Бабай">9</a>
+<a class="toc-link" href="#slide-10" aria-label="Слайд 10: Поволжье — Новый год">10</a>
+<a class="toc-link" href="#slide-11" aria-label="Слайд 11: Новый год по лунному календарю">11</a>
+<a class="toc-link" href="#slide-12" aria-label="Слайд 12: Зимние города">12</a>
+<a class="toc-link" href="#slide-13" aria-label="Слайд 13: Новый год объединяет">13</a>
+<a class="toc-link" href="#slide-14" aria-label="Слайд 14: Карта путешествия">14</a>
+      </nav>
+      <div id="speechContent">
+        <article class="slide-note" id="slide-1" data-layout="cover">
+<p class="slide-step">Слайд 1 из 14</p>
+<h2>Волшебное путешествие</h2>
+<p>Здравствуйте! Сегодня мы отправимся в волшебное путешествие по новогодним традициям народов России.</p>
+<p>Нас ждут одиннадцать часовых поясов, четыре календаря и тринадцать остановок. Начинаем!</p>
+</article>
+<article class="slide-note" id="slide-2" data-layout="russia">
+<p class="slide-step">Слайд 2 из 14</p>
+<h2>Россия</h2>
+<p>Россия — самая большая страна мира: от Калининграда до Камчатки одиннадцать часовых поясов.</p>
+<p>Когда в Калининграде вечер, на Камчатке уже утро следующего дня. Поэтому Новый год в нашей стране встречают одиннадцать раз.</p>
+<p>Давайте найдём на глобусе города, о которых пойдёт речь дальше.</p>
+</article>
+<article class="slide-note" id="slide-3" data-layout="common-new-year">
+<p class="slide-step">Слайд 3 из 14</p>
+<h2>Общий Новый год</h2>
+<p>Начнём с самого знакомого праздника — Нового года в ночь на первое января.</p>
+<p>Ёлка, бой курантов, загаданное желание — эти обычаи знает каждая семья.</p>
+</article>
+<article class="slide-note" id="slide-4" data-layout="yakutia-ysyakh">
+<p class="slide-step">Слайд 4 из 14</p>
+<h2>Якутия — Ысыах</h2>
+<p>У народа саха Новый год называется Ысыах. Его встречают летом, в дни солнцестояния: это праздник солнца, тепла и пробуждения природы.</p>
+<p>Люди надевают национальные костюмы, водят хоровод осуохай, пьют кумыс и благодарят духов.</p>
+<p>Ысыах напоминает: Новый год бывает не только зимним.</p>
+</article>
+<article class="slide-note" id="slide-5" data-layout="old-new-year">
+<p class="slide-step">Слайд 5 из 14</p>
+<h2>Старый Новый год</h2>
+<p>А этот праздник знаком многим семьям: в ночь с тринадцатого на четырнадцатое января мы встречаем Старый Новый год.</p>
+<p>Он появился из-за разницы в тринадцать дней между старым и новым календарями.</p>
+<p>В этой семье уже перевернули календарь, а часы показывают полночь.</p>
+</article>
+<article class="slide-note" id="slide-6" data-layout="buryatia-sagaalgan">
+<p class="slide-step">Слайд 6 из 14</p>
+<h2>Бурятия — Сагаалган</h2>
+<p>В Бурятии Новый год по лунному календарю называется Сагаалган — праздник Белого месяца. Его встречают в конце зимы.</p>
+<p>На праздничный стол ставят белые молочные угощения и буузы, а гостей встречают чаем с молоком.</p>
+<p>Белый цвет здесь означает чистоту и пожелание добра.</p>
+</article>
+<article class="slide-note" id="slide-7" data-layout="buryatia-sagaan-ubgen">
+<p class="slide-step">Слайд 7 из 14</p>
+<h2>Бурятия — Сагаан Убгэн</h2>
+<p>Главный зимний герой Бурятии — Сагаан Убгэн, Белый Старец. Он приходит с посохом и в белой одежде.</p>
+<p>Его пожелания — о здоровье, благополучии и долгой жизни. Встретить Белого Старца значит получить благословение на весь год.</p>
+</article>
+<article class="slide-note" id="slide-8" data-layout="tatarstan">
+<p class="slide-step">Слайд 8 из 14</p>
+<h2>Татарстан</h2>
+<p>В Татарстане зимнего волшебника зовут Кыш Бабай. Ему помогает Кар Кызы — дочь и помощница, её имя означает «Снежная дочь».</p>
+<p>Вместе они приносят детям зимние сказки и подарки, а их поздравления всегда тёплые и немного волшебные.</p>
+</article>
+<article class="slide-note" id="slide-9" data-layout="udmurtia-tol-babai">
+<p class="slide-step">Слайд 9 из 14</p>
+<h2>Удмуртия — Тол Бабай</h2>
+<p>В Удмуртии зимний дед — Тол Бабай.</p>
+<p>Его образ пришёл из удмуртских преданий о добром лесном хозяине, поэтому он так напоминает о близости природы.</p>
+</article>
+<article class="slide-note" id="slide-10" data-layout="volga">
+<p class="slide-step">Слайд 10 из 14</p>
+<h2>Поволжье — Новый год</h2>
+<p>В Поволжье рядом живут разные народы, и у каждого свой зимний обычай. Выберите регион — и рисунок на слайде изменится.</p>
+<section class="note-block"><h3>Чувашия · Сурхури</h3><p>Сурхури — чувашский зимний праздник. В эти дни молодёжь обходила дома, пела песни и желала хозяевам достатка и хорошего урожая.</p></section>
+<section class="note-block"><h3>Марий Эл · Шорыкйол</h3><p>Шорыкйол — марийский зимний праздник. Ряженые ходили по домам и желали семье и хозяйству благополучия.</p></section>
+<section class="note-block"><h3>Мордовия · Калядань-чи</h3><p>Калядань-чи — мордовские зимние обходы с песнями и пожеланиями добра. Гостей встречали угощением.</p></section>
+</article>
+<article class="slide-note" id="slide-11" data-layout="lunar-new-year">
+<p class="slide-step">Слайд 11 из 14</p>
+<h2>Новый год по лунному календарю</h2>
+<p>У некоторых народов России Новый год начинается по лунному календарю — весной.</p>
+<p>В Калмыкии его называют Цаган Сар, в Тыве — Шагаа, на Алтае — Чага Байрам, а в Бурятии — Сагаалган.</p>
+<p>Это повод встретить весну и навестить старших в семье.</p>
+</article>
+<article class="slide-note" id="slide-12" data-layout="winter-cities">
+<p class="slide-step">Слайд 12 из 14</p>
+<h2>Зимние города</h2>
+<p>А теперь посмотрите на шесть зимних зарисовок. Это города России, нарисованные карандашом.</p>
+<section class="note-block"><h3>Москва · Красная площадь</h3><p>Москва. Красная площадь зимой: собор Василия Блаженного, Кремлёвская стена и большая праздничная ёлка.</p></section>
+<section class="note-block"><h3>Москва-Сити · панорама</h3><p>Москва-Сити: небоскрёбы над заснеженной набережной. В зимних сумерках окна башен горят, как гирлянды.</p></section>
+<section class="note-block"><h3>Москва-Сити · башня Меркурий</h3><p>Башня «Меркурий» — одна из самых высоких в Москва-Сити. Зимой на её верхнем медиафасаде загорается праздничный рисунок.</p></section>
+<section class="note-block"><h3>Нижний Новгород · Кремль</h3><p>Нижний Новгород: Кремль на высоком берегу, а внизу сливаются Ока и Волга под снегом.</p></section>
+<section class="note-block"><h3>Санкт-Петербург · Дворцовая площадь</h3><p>Санкт-Петербург: Дворцовая площадь, Эрмитаж и Александровская колонна в огнях зимнего вечера.</p></section>
+<section class="note-block"><h3>Чебоксары · залив</h3><p>Чебоксары: Чебоксарский залив и набережная, где зимой гуляют семьи.</p></section>
+</article>
+<article class="slide-note" id="slide-13" data-layout="finale">
+<p class="slide-step">Слайд 13 из 14</p>
+<h2>Новый год объединяет</h2>
+<p>Много традиций — один Новый год. Ысыах, Сагаалган, Сурхури и обычный праздник первого января учат одному: важно быть вместе.</p>
+<p>Слушая истории друг друга, мы бережно сохраняем традиции для будущих поколений. Спасибо за внимание!</p>
+</article>
+<article class="slide-note" id="slide-14" data-layout="mindmap">
+<p class="slide-step">Слайд 14 из 14</p>
+<h2>Карта путешествия</h2>
+<p>Это карта всего путешествия. Нажмите на любую ветвь или остановку — и вернётесь к нужному слайду.</p>
+<p>Отсюда можно начать сначала или заглянуть в любой регион.</p>
+</article>
+      </div>
+    </main>
+    <div class="status-toast" id="toast" role="status" aria-live="polite" hidden></div>
+    <script>
+      (function () {
+        var FONT_KEY = "presentation-notes-font-size";
+        var THEME_KEY = "speech-page-theme";
+        var MIN = 16;
+        var MAX = 30;
+        var size = 20;
+        var root = document.documentElement;
+        var backLink = document.getElementById("backLink");
+        var smaller = document.getElementById("fontSmaller");
+        var larger = document.getElementById("fontLarger");
+        var themeBtn = document.getElementById("themeToggle");
+        var copyBtn = document.getElementById("copyAll");
+        var printBtn = document.getElementById("printPage");
+        var toast = document.getElementById("toast");
+        var toastTimer = null;
+
+        if (location.protocol === "file:" && backLink) {
+          backLink.hidden = true;
+        }
+
+        function showToast(text) {
+          toast.textContent = text;
+          toast.hidden = false;
+          if (toastTimer) clearTimeout(toastTimer);
+          toastTimer = setTimeout(function () {
+            toast.hidden = true;
+          }, 2200);
+        }
+
+        function applySize(next) {
+          size = Math.min(MAX, Math.max(MIN, next));
+          root.style.setProperty("--note-size", size + "px");
+          smaller.disabled = size <= MIN;
+          larger.disabled = size >= MAX;
+          try {
+            localStorage.setItem(FONT_KEY, String(size));
+          } catch (e) {}
+        }
+
+        try {
+          var savedSize = Number(localStorage.getItem(FONT_KEY));
+          if (isFinite(savedSize) && savedSize > 0) size = savedSize;
+        } catch (e) {}
+        applySize(size);
+
+        smaller.addEventListener("click", function () { applySize(size - 2); });
+        larger.addEventListener("click", function () { applySize(size + 2); });
+
+        function applyTheme(theme) {
+          var isLight = theme === "light";
+          if (isLight) root.setAttribute("data-theme", "light");
+          else root.removeAttribute("data-theme");
+          themeBtn.textContent = isLight ? "Тёмная" : "Светлая";
+          themeBtn.setAttribute("aria-pressed", String(isLight));
+          try {
+            localStorage.setItem(THEME_KEY, isLight ? "light" : "dark");
+          } catch (e) {}
+        }
+
+        var savedTheme = "dark";
+        try {
+          savedTheme = localStorage.getItem(THEME_KEY) || "dark";
+        } catch (e) {}
+        applyTheme(savedTheme);
+
+        themeBtn.addEventListener("click", function () {
+          applyTheme(root.getAttribute("data-theme") === "light" ? "dark" : "light");
+        });
+
+        function collectPlainText() {
+          var cards = document.querySelectorAll(".slide-note");
+          var out = [];
+          for (var i = 0; i < cards.length; i += 1) {
+            var card = cards[i];
+            var lines = [];
+            var step = card.querySelector(".slide-step");
+            var heading = card.querySelector("h2");
+            if (step && heading) lines.push(step.textContent + " — " + heading.textContent);
+            var paras = card.querySelectorAll(":scope > p:not(.slide-step)");
+            for (var p = 0; p < paras.length; p += 1) {
+              lines.push(paras[p].textContent);
+            }
+            var blocks = card.querySelectorAll(".note-block");
+            for (var b = 0; b < blocks.length; b += 1) {
+              var bh = blocks[b].querySelector("h3");
+              var bp = blocks[b].querySelector("p");
+              lines.push((bh ? bh.textContent + ": " : "") + (bp ? bp.textContent : ""));
+            }
+            out.push(lines.join("\n"));
+          }
+          return out.join("\n\n");
+        }
+
+        copyBtn.addEventListener("click", function () {
+          var text = collectPlainText();
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(
+              function () { showToast("Текст скопирован"); },
+              function () { showToast("Не удалось скопировать"); }
+            );
+            return;
+          }
+          var area = document.createElement("textarea");
+          area.value = text;
+          area.style.position = "fixed";
+          area.style.opacity = "0";
+          document.body.appendChild(area);
+          area.select();
+          try {
+            document.execCommand("copy");
+            showToast("Текст скопирован");
+          } catch (e) {
+            showToast("Не удалось скопировать");
+          }
+          document.body.removeChild(area);
+        });
+
+        printBtn.addEventListener("click", function () {
+          window.print();
+        });
+
+        if ("wakeLock" in navigator) {
+          var lock = null;
+          function requestLock() {
+            if (lock || document.visibilityState !== "visible") return;
+            navigator.wakeLock.request("screen").then(function (wl) {
+              lock = wl;
+              wl.addEventListener("release", function () { lock = null; });
+            }).catch(function () {});
+          }
+          requestLock();
+          document.addEventListener("visibilitychange", requestLock);
+        }
+      })();
+    </script>
+  </body>
+</html>

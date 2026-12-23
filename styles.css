@@ -6244,6 +6244,7 @@ body.theatre main {
    кнопки, прокрутка только внутри текста.
 --------------------------------------------------------------------------- */
 .toolbar .notes-control {
+  position: relative;
   width: auto;
   min-width: 92px;
   gap: 8px;
@@ -6253,6 +6254,18 @@ body.theatre main {
   background: #fff9ea;
   font-size: 13px;
   font-weight: 750;
+}
+.toolbar .notes-control.is-offline-ready::after {
+  content: "";
+  position: absolute;
+  top: 6px;
+  right: 7px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #2f9e6b;
+  box-shadow: 0 0 0 2px #fff9ea;
+  pointer-events: none;
 }
 .toolbar .notes-control svg {
   width: 20px;
@@ -6399,6 +6412,135 @@ body.notes-open {
   border-left-color: #e3b96f;
   background: #e3b96f1a;
 }
+.notes-tools {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+  padding: 9px 0 10px;
+  border-bottom: 1px solid #ffffff1a;
+}
+.notes-offline-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 24px;
+}
+.notes-offline-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  color: #c7d1d9;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+.notes-offline-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #e3b96f;
+}
+.notes-offline-status[data-state="ready"] .notes-offline-dot {
+  background: #5fd3a0;
+}
+.notes-offline-status[data-state="partial"] .notes-offline-dot,
+.notes-offline-status[data-state="unavailable"] .notes-offline-dot {
+  background: #f0a36b;
+}
+.notes-offline-retry {
+  flex: none;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid #e3b96f7a;
+  border-radius: 999px;
+  background: #e3b96f1a;
+  color: #fbf8ef;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.notes-tool-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.notes-tool-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid #ffffff2b;
+  border-radius: 12px;
+  background: #ffffff0e;
+  color: #f4f1e6;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  text-align: center;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.notes-tool-btn[aria-pressed="true"] {
+  border-color: #e3b96f;
+  background: #e3b96f24;
+  color: #fbf8ef;
+}
+.notes-all-slide {
+  margin: 0 0 14px;
+  padding: 12px 13px 14px;
+  border: 1px solid #ffffff1c;
+  border-radius: 14px;
+  background: #ffffff07;
+}
+.notes-all-slide.is-current {
+  border-color: #e3b96f80;
+  background: #e3b96f14;
+}
+.notes-all-jump {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  min-height: 44px;
+  margin: 0 0 10px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.notes-all-step {
+  color: #e3b96f;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+.notes-all-title {
+  color: #fbf8ef;
+  font-size: 0.92em;
+  font-weight: 760;
+  line-height: 1.25;
+}
+.notes-all-slide p {
+  margin: 0 0 0.72em;
+}
+.notes-all-slide p:last-child {
+  margin-bottom: 0;
+}
+.notes-all-slide .notes-block {
+  margin: 10px 0 0;
+}
 .notes-foot {
   display: flex;
   flex: none;
@@ -6447,14 +6589,19 @@ body.notes-open {
 @media (hover: hover) {
   .notes-close:hover,
   .notes-nav:not(:disabled):hover,
-  .notes-font button:not(:disabled):hover {
+  .notes-font button:not(:disabled):hover,
+  .notes-tool-btn:hover,
+  .notes-offline-retry:hover {
     border-color: #e3b96f;
     background: #e3b96f26;
   }
 }
 .notes-close:focus-visible,
 .notes-nav:focus-visible,
-.notes-font button:focus-visible {
+.notes-font button:focus-visible,
+.notes-tool-btn:focus-visible,
+.notes-offline-retry:focus-visible,
+.notes-all-jump:focus-visible {
   outline: 3px solid #e3b96f;
   outline-offset: 3px;
 }
@@ -6519,6 +6666,24 @@ body.notes-open {
 }
 /* Landscape phone: keep the header and footer compact so the text stays readable. */
 @media (max-height: 520px) {
+  .notes-tools {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 10px;
+    padding: 6px 0 7px;
+  }
+  .notes-tool-actions {
+    display: flex;
+    gap: 6px;
+  }
+  .notes-tool-btn,
+  .notes-offline-retry {
+    min-height: 40px;
+    padding: 0 10px;
+    font-size: 13px;
+  }
   .notes-body {
     padding: 10px 2px 10px;
     line-height: 1.5;
